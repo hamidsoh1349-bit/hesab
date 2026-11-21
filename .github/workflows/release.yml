@@ -1,0 +1,98 @@
+name: ساخت و انتشار خودکار (Release)
+
+# هر پوش به شاخهٔ main → ساخت APK + AAB + بستهٔ وب و ایجاد Release جدید
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: دریافت سورس
+        uses: actions/checkout@v4
+
+      - name: نصب Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: آماده‌سازی Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          if [ ! -d "$ANDROID_HOME/platforms/android-34" ]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          fi
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed | head -20
+
+      - name: بازیابی keystore امضا از Secrets
+        run: |
+          if [ -n "${{ secrets.KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/hesabdar-release.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/hesabdar-release.jks" >> "$GITHUB_ENV"
+            echo "keystore از secret بازیابی شد"
+          else
+            echo "KEYSTORE_PATH=${{ github.workspace }}/android/app/keystore/hesabdar-release.jks" >> "$GITHUB_ENV"
+            echo "keystore از مخزن استفاده می‌شود (fallback)"
+          fi
+
+      - name: ساخت بستهٔ وب (PWA)
+        run: |
+          V="1.0.${{ github.run_number }}"
+          mkdir -p "hesabdar-${V}-web/icons"
+          cp index.html manifest.webmanifest sw.js "hesabdar-${V}-web/"
+          cp icons/*.png "hesabdar-${V}-web/icons/"
+          zip -qr "hesabdar-${V}-web.zip" "hesabdar-${V}-web"
+          ls -la "hesabdar-${V}-web.zip"
+
+      - name: همگام‌سازی سورس وب با assets اندروید
+        run: cp index.html android/app/src/main/assets/index.html
+
+      - name: ساخت APK و AAB امضاشده
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          VERSION_NAME: 1.0.${{ github.run_number }}
+          KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          ./gradlew --no-daemon --warning-mode all assembleRelease bundleRelease
+          ls -la app/build/outputs/apk/release/ app/build/outputs/bundle/release/
+
+      - name: نام‌گذاری فایل‌های خروجی
+        run: |
+          V="1.0.${{ github.run_number }}"
+          cp android/app/build/outputs/apk/release/app-release.apk "hesabdar-${V}-release.apk"
+          cp android/app/build/outputs/bundle/release/app-release.aab "hesabdar-${V}-release.aab"
+          ls -la hesabdar-*
+
+      - name: ایجاد Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: نسخهٔ 1.0.${{ github.run_number }} (build #${{ github.run_number }})
+          body: |
+            ## انتشار خودکار از کامیت `${{ github.sha }}`
+
+            | فایل | توضیح |
+            | --- | --- |
+            | `hesabdar-1.0.${{ github.run_number }}-release.apk` | نصب مستقیم روی اندروید (امضاشده) |
+            | `hesabdar-1.0.${{ github.run_number }}-release.aab` | برای آپلود در گوگل‌پلی |
+            | `hesabdar-1.0.${{ github.run_number }}-web.zip` | نسخهٔ وب PWA (استفادهٔ آفلاین در مرورگر) |
+
+            نسخه: **1.0.${{ github.run_number }}** — versionCode: ${{ github.run_number }}
+          files: |
+            hesabdar-1.0.${{ github.run_number }}-release.apk
+            hesabdar-1.0.${{ github.run_number }}-release.aab
+            hesabdar-1.0.${{ github.run_number }}-web.zip
+          make_latest: true
