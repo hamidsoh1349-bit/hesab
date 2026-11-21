@@ -96,3 +96,14 @@ jobs:
             hesabdar-1.0.${{ github.run_number }}-release.aab
             hesabdar-1.0.${{ github.run_number }}-web.zip
           make_latest: true
+
+      - name: به‌روزرسانی version.json (مسیر پشتیبان بررسی نسخه)
+        run: |
+          V="1.0.${{ github.run_number }}"
+          printf '{"version":"%s","notes":"","apk":"https://github.com/%s/releases/download/v%s/hesabdar-%s-release.apk"}\n' "$V" "${GITHUB_REPOSITORY}" "$V" "$V" > version.json
+          cat version.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add version.json
+          git commit -m "version.json → v${V} [skip ci]" || echo "بدون تغییر"
+          git push
