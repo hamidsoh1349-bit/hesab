@@ -764,7 +764,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.0.12';
+const APP_VER='1.0.13';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -1287,16 +1287,18 @@ function renderProducts(){
 function renderParties(){
  const el=$('#view-parties');
  el.innerHTML='<div class="viewhead"><h2>طرف حساب‌ها (معین)</h2><div class="hactions">'
+  +'<button class="btn primary" data-act="party-new">＋ ثبت طرف حساب</button>'
+  +'<button class="btn" data-act="open-openings">⚖️ مانده اول دوره</button>'
   +'<input type="text" id="partiesSearch" placeholder="جستجوی نام…">'
   +'<select id="partiesFilter"><option value="all"'+(partiesFilter==='all'?' selected':'')+'>همه</option><option value="debtor"'+(partiesFilter==='debtor'?' selected':'')+'>بدهکار (به ما بدهکار)</option><option value="creditor"'+(partiesFilter==='creditor'?' selected':'')+'>بستانکار (ما بدهکاریم)</option></select>'
-  +'<button class="btn" data-act="open-openings">⚖️ مانده اول دوره</button>'
-  +'<select id="parties-print-mode"><option value="both">چاپ هر دو لیست</option><option value="debtor">چاپ فقط بدهکارها</option><option value="creditor">چاپ فقط بستانکارها</option></select>'
-  +paperSel()
-  +'<button class="btn primary" data-act="print-parties">🖨 چاپ لیست</button><button class="btn" data-act="pdf-parties">⬇ PDF لیست</button>'
-  +'<button class="btn primary" data-act="party-new">＋ ثبت طرف حساب</button>'
   +'</div></div>'
   +'<div class="table-wrap"><table class="tbl"><thead><tr><th>طرف حساب</th><th>نقش</th><th>جمع بدهکار</th><th>جمع بستانکار</th><th>مانده حساب</th><th>عملیات</th></tr></thead><tbody id="party-rows"></tbody></table></div>'
   +'<div class="sumline" id="party-sum"></div>'
+  +'<div class="hactions" style="margin-top:12px">'
+  +'<select id="parties-print-mode"><option value="both">چاپ هر دو لیست</option><option value="debtor">چاپ فقط بدهکارها</option><option value="creditor">چاپ فقط بستانکارها</option></select>'
+  +paperSel()
+  +'<button class="btn primary" data-act="print-parties">🖨 چاپ لیست</button><button class="btn" data-act="pdf-parties">⬇ PDF لیست</button>'
+  +'</div>'
   +'<div class="info" style="margin-top:14px">📘 «بدهکار» گردشی است که به نفع ماست (فروش به او، پرداخت ما به او) و «بستانکار» گردشی است که به نفع اوست (خرید از او، دریافت از او، هزینهٔ متعلق به او). مثبت بودن مانده = طرف حساب به ما بدهکار است؛ منفی بودن = ما بدهکاریم. با «ریز معین» گردش‌ها را ببینید و چاپ کنید؛ با «چاپ لیست»، لیست بدهکارها و بستانکارها به‌صورت جداگانه چاپ می‌شود. دریافت و پرداخت وجه (نقدی یا چک) از منوی «مدیریت مالی» انجام می‌شود.</div>';
  renderPartyRows();
 }
