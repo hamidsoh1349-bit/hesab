@@ -184,8 +184,8 @@ public class MainActivity extends Activity {
                 public void run() {
                     String result = "";
                     String[] urls = {
-                        "https://api.github.com/repos/hamidsoh1349-bit/hesab/releases/latest",
-                        "https://raw.githubusercontent.com/hamidsoh1349-bit/hesab/main/version.json"
+                        "https://api.github.com/repos/hamidsoh1349-bit/hesab-releases/releases/latest",
+                        "https://raw.githubusercontent.com/hamidsoh1349-bit/hesab-releases/main/version.json"
                     };
                     for (String u : urls) {
                         HttpURLConnection c = null;

@@ -97,13 +97,24 @@ jobs:
             hesabdar-1.0.${{ github.run_number }}-web.zip
           make_latest: true
 
-      - name: به‌روزرسانی version.json (مسیر پشتیبان بررسی نسخه)
+      - name: انتشار عمومی برای به‌روزرسانی درون‌برنامه‌ای (hesab-releases)
+        env:
+          RPAT: ${{ secrets.RELEASE_PAT }}
+          GH_TOKEN: ${{ secrets.RELEASE_PAT }}
         run: |
           V="1.0.${{ github.run_number }}"
-          printf '{"version":"%s","notes":"","apk":"https://github.com/%s/releases/download/v%s/hesabdar-%s-release.apk"}\n' "$V" "${GITHUB_REPOSITORY}" "$V" "$V" > version.json
-          cat version.json
+          if [ -z "$RPAT" ]; then echo "RELEASE_PAT تنظیم نشده — انتشار عمومی رد شد"; exit 0; fi
+          mkdir -p dl
+          cp "hesabdar-${V}-release.apk" dl/hesabdar-release.apk
+          printf '{"version":"%s","notes":"","apk":"https://github.com/hamidsoh1349-bit/hesab-releases/releases/latest/download/hesabdar-release.apk"}\n' "$V" > version.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add version.json
-          git commit -m "version.json → v${V} [skip ci]" || echo "بدون تغییر"
+          git clone "https://x-access-token:${RPAT}@github.com/hamidsoh1349-bit/hesab-releases.git" pub
+          mkdir -p pub/dl
+          cp version.json pub/version.json
+          cp dl/hesabdar-release.apk pub/dl/hesabdar-release.apk
+          cd pub
+          git add -A
+          git commit -m "فایل‌های نسخهٔ ${V} [skip ci]" || echo "بدون تغییر"
           git push
+          gh release create "v${V}" --repo hamidsoh1349-bit/hesab-releases --title "نسخهٔ ${V}" --notes "فایل نصبی امضاشدهٔ اندروید" dl/hesabdar-release.apk || gh release upload "v${V}" --repo hamidsoh1349-bit/hesab-releases dl/hesabdar-release.apk --clobber
