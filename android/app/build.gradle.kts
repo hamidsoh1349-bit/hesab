@@ -9,7 +9,7 @@ android {
         minSdk = 24
         targetSdk = 34
         // در CI (GitHub Actions) از متغیرهای محیطی خوانده می‌شود؛ در build محلی مقدار پیش‌فرض
-        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInteger()
+        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("VERSION_NAME") ?: "1.0"
     }
 
