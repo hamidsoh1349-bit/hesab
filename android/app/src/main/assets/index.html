@@ -72,7 +72,7 @@ select:focus,input:focus{border-color:var(--pri)}
 .tbl th{font-size:12.5px;color:var(--mut);font-weight:600;text-align:right;padding:11px 14px;border-bottom:1px solid var(--line);background:#f8fafc;white-space:nowrap}
 .tbl td{padding:10px 14px;border-bottom:1px solid #eef2f6;font-size:14.5px;vertical-align:middle}
 .tbl tr:last-child td{border-bottom:0}
-.tbl .items{min-width:200px;max-width:280px}
+.tbl .items{white-space:nowrap}
 /* تراکم جدول‌ها — قابل تنظیم از تنظیمات */
 body.dense-compact .tbl th{padding:6px 10px}
 body.dense-compact .tbl td{padding:4px 10px;font-size:13.6px;line-height:1.6}
@@ -82,6 +82,11 @@ body.dense-normal .tbl td{padding:10px 14px}
 body.dense-wide .tbl th{padding:13px 16px}
 body.dense-wide .tbl td{padding:15px 16px}
 .nowrap{white-space:nowrap}
+/* ستون‌های متنی (شرح/توضیح) همیشه افقی و تک‌خطی می‌مانند؛ جدول به‌جای شکستن متن، اسکرول افقی دارد */
+.keep{white-space:nowrap}
+/* کلید برگشت در نوار بالا */
+.backbtn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 14px;cursor:pointer;font-size:13.5px;font-weight:700;color:var(--tx);white-space:nowrap}
+.backbtn.hidden{display:none}
 .profit{color:var(--pri-d);font-weight:700}
 .sumline{padding:10px 4px;color:var(--mut);font-size:14px}
 .empty{padding:26px;text-align:center;color:var(--mut);font-size:13px}
@@ -612,6 +617,7 @@ window.__VZ={R:"AAEAAAAPAIAAAwBwR0RFRqgcpLkAAW0IAAABqkdQT1PTVhWrAAFutAAAVHpHU1VC
  <div id="scrim" data-act="hamburger"></div>
  <main>
   <div class="topbar">
+   <button id="btn-back" class="backbtn hidden" data-act="app-back" title="برگشت به صفحهٔ قبل">→ برگشت</button>
    <button id="hamburger" data-act="hamburger">☰</button>
    <h1 id="shopName">فروشگاه نمونه</h1>
    <span class="date" id="todayDate"></span>
@@ -962,13 +968,24 @@ function renderAll(){
  $('#shopName').textContent=db.settings.shopName;
  ({dashboard:renderDashboard,sales:renderSales,purchases:renderPurchases,expenses:renderExpenses,products:renderProducts,parties:renderParties,finance:renderFinance,cheques:renderCheques,ledger:renderLedger,invoice:renderInvoice,reports:renderReports,settings:renderSettings})[view]();
 }
-function showView(v){
+function showView(v,opts){
+ if(!(opts&&opts.fromBack)&&v!==view&&view)viewStack.push(view);
  view=v;
  $$('.view').forEach(s=>s.classList.toggle('hidden',s.id!=='view-'+v));
  $$('#sidebar [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
  window.scrollTo({top:0});
  renderAll();
+ updateBackBtn();
 }
+/* پشتهٔ ناوبری برای کلید برگشت */
+const viewStack=[];
+function updateBackBtn(){const b=$('#btn-back');if(b)b.classList.toggle('hidden',view==='dashboard')}
+function appGoBack(){
+ if(viewStack.length)showView(viewStack.pop(),{fromBack:true});
+ else if(view!=='dashboard')showView('dashboard',{fromBack:true});
+ else if(window.HesabAndroid&&window.HesabAndroid.exitApp)window.HesabAndroid.exitApp();
+}
+window.appGoBack=appGoBack;
 const card=(t,v,sub,ic)=>'<div class="card"><div class="ic">'+ic+'</div><div class="t">'+t+'</div><div class="v">'+v+'</div>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>';
 const tom=n=>fmt(n)+'<span class="unit">تومان</span>';
 const partiesDatalist=()=>'<datalist id="parties-list">'+allParties().map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>';
@@ -1072,7 +1089,7 @@ function renderExpenses(){
   +'<div class="table-wrap"><table class="tbl"><thead><tr><th>تاریخ</th><th>دسته</th><th>توضیح</th><th>طرف حساب</th><th>نحوهٔ پرداخت</th><th>مبلغ (تومان)</th><th></th></tr></thead><tbody>'
   +(list.length?list.map(e=>{
    const badge=e.pay==='cash'?'gray':e.pay==='credit'?'amber':'blue';
-   return '<tr><td class="nowrap">'+faDate(e.date)+'</td><td><span class="badge gray">'+esc(e.cat)+'</span></td><td>'+esc(e.note||'—')+'</td>'
+   return '<tr><td class="nowrap">'+faDate(e.date)+'</td><td><span class="badge gray">'+esc(e.cat)+'</span></td><td class="keep">'+esc(e.note||'—')+'</td>'
    +'<td>'+(e.party?esc(e.party):'—')+'</td><td><span class="badge '+badge+'">'+PAY_LABEL[e.pay]+'</span></td>'
    +'<td class="nowrap minus">'+fmt(e.amount)+'</td><td><button class="ibtn" data-act="del-expense" data-id="'+e.id+'" title="حذف">🗑</button></td></tr>';
   }).join(''):'<tr><td colspan="7">'+empty('هزینه‌ای در این بازه ثبت نشده است')+'</td></tr>')
@@ -1138,8 +1155,8 @@ function renderFinance(){
   return '<tr><td class="nowrap">'+faDate(x.date)+'</td><td>'+esc(x.name)+'</td>'
   +'<td><span class="badge '+(x.dir==='in'?'green':'amber')+'">'+(x.dir==='in'?'دریافت':'پرداخت')+'</span></td>'
   +(x.kind==='cash'
-   ?'<td><span class="badge gray">نقدی</span></td><td>'+esc(x.note||'—')+'</td>'
-   :'<td><span class="badge blue">چک</span>'+(x.cq.no?' <span class="muted small">شماره '+esc(x.cq.no)+'</span>':'')+'</td><td class="small">'+(x.cq.bank?esc(x.cq.bank)+' — ':'')+'سررسید '+faDate(x.cq.due)+' <span class="badge '+st[0]+'">'+st[1]+'</span>'+(x.note?' — '+esc(x.note):'')+'</td>')
+   ?'<td><span class="badge gray">نقدی</span></td><td class="keep">'+esc(x.note||'—')+'</td>'
+   :'<td><span class="badge blue">چک</span>'+(x.cq.no?' <span class="muted small">شماره '+esc(x.cq.no)+'</span>':'')+'</td><td class="small keep">'+(x.cq.bank?esc(x.cq.bank)+' — ':'')+'سررسید '+faDate(x.cq.due)+' <span class="badge '+st[0]+'">'+st[1]+'</span>'+(x.note?' — '+esc(x.note):'')+'</td>')
   +'<td class="nowrap '+(x.dir==='in'?'plus':'minus')+'">'+fmt(x.amount)+'</td>'
   +'<td class="nowrap">'+(x.kind==='cash'?'<button class="btn sm" data-act="del-payment" data-id="'+x.id+'">حذف</button>':'<span class="muted small">از دفتر چک</span>')+'</td></tr>';
  };
@@ -1215,14 +1232,14 @@ function renderLedger(){
   run+=r.debit-r.credit;
   const dirB=run>0?['amber','بدهکار']:run<0?['blue','بستانکار']:['green','تسویه'];
   return '<tr><td class="nowrap">'+fmt(i+1)+'</td><td class="nowrap">'+(r.kind==='opening'?'اول دوره':faDate(r.date))+'</td>'
-  +'<td><span class="badge '+KIND[r.kind][0]+'">'+KIND[r.kind][1]+'</span> '+esc(r.label)+'</td>'
+  +'<td class="keep"><span class="badge '+KIND[r.kind][0]+'">'+KIND[r.kind][1]+'</span> '+esc(r.label)+'</td>'
   +'<td class="nowrap">'+(r.debit?fmt(r.debit):'—')+'</td>'
   +'<td class="nowrap">'+(r.credit?fmt(r.credit):'—')+'</td>'
   +'<td class="nowrap">'+(run===0?'۰':fmt(Math.abs(run)))+' <span class="badge '+dirB[0]+'">'+dirB[1]+'</span></td></tr>';
  }).join('');
  const dirTxt=bal>0?'مانده بدهکار است (طرف حساب به ما بدهکار)':bal<0?'مانده بستانکار است (ما به طرف حساب بدهکاریم)':'حساب تسویه‌شده است';
  el.innerHTML='<div class="viewhead"><h2>ریز معین حساب — '+esc(ledgerName)+'</h2><div class="hactions">'
-  +'<button class="btn" data-act="nav" data-view="parties">→ بازگشت به طرف حساب‌ها</button>'
+  +'<button class="btn" data-act="nav" data-view="parties" data-back="1">→ برگشت به طرف حساب‌ها</button>'
   +'<button class="btn primary" data-act="print-ledger">🖨 چاپ (با پیش‌نمایش)</button><button class="btn" data-act="pdf-ledger">⬇ PDF ریز معین</button></div></div>'
   +'<div class="muted small" style="margin:-6px 0 12px">فروشگاه: <b>'+esc(db.settings.shopName)+'</b> — تهیه‌شده در '+faDate(today())+'</div>'
   +'<div class="panel"><h3>بازهٔ تاریخ</h3><div class="frow2">'
@@ -1286,7 +1303,7 @@ function renderInvoice(){
  if(!invoiceRef){el.innerHTML=empty('فاکتوری انتخاب نشده است');return}
  const d=invoiceData(invoiceRef.type,invoiceRef.id);
  if(!d){el.innerHTML=empty('فاکتور یافت نشد');return}
- const items=d.items.map((it,i)=>'<tr><td class="nowrap">'+fmt(i+1)+'</td><td>'+esc(it.name)+'</td><td class="nowrap">'+fmt(it.qty)+'</td><td class="nowrap">'+fmt(it.price)+'</td><td class="nowrap">'+fmt(it.qty*it.price)+'</td></tr>').join('');
+ const items=d.items.map((it,i)=>'<tr><td class="nowrap">'+fmt(i+1)+'</td><td class="keep">'+esc(it.name)+'</td><td class="nowrap">'+fmt(it.qty)+'</td><td class="nowrap">'+fmt(it.price)+'</td><td class="nowrap">'+fmt(it.qty*it.price)+'</td></tr>').join('');
  el.innerHTML='<div class="viewhead"><h2>'+d.title+' — شماره '+d.noStr+'</h2><div class="hactions">'
   +'<button class="btn" data-act="nav-back-invoice">→ بازگشت به '+(invBack==='sales'?'فروش‌ها':'خریدها')+'</button>'
   +'<button class="btn primary" data-act="print-invoice">🖨 چاپ فاکتور</button><button class="btn" data-act="pdf-invoice">⬇ PDF فاکتور</button></div></div>'
@@ -1444,8 +1461,18 @@ function pdfExport(fname){
     return px?parseFloat(px)*0.75:0;
    });
    const flexN=colW.filter(w=>!w).length||1;
-   const rest=W-colW.reduce((a,b)=>a+b,0);
-   for(let i=0;i<colW.length;i++)if(!colW[i])colW[i]=Math.max(60,rest/flexN);
+   /* حداقل عرض ستون‌های متنی (شرح/طرف حساب) تا متن همیشه افقی بماند؛ اگر ستون‌های ثابت
+      جا را گرفتند، اول خودشان متناسب فشرده می‌شوند تا جدول از صفحه بیرون نزند */
+   const flexMin=Math.max(100,W*0.16);
+   let fixedSum=colW.reduce((a,b)=>a+(b||0),0);
+   let flexW=(W-fixedSum)/flexN;
+   if(flexW<flexMin&&fixedSum>0){
+    const sc=(W-flexMin*flexN)/fixedSum;
+    if(sc>0)for(let i=0;i<colW.length;i++)if(colW[i])colW[i]=Math.max(22,colW[i]*sc);
+    fixedSum=colW.reduce((a,b)=>a+(b||0),0);
+    flexW=(W-fixedSum)/flexN;
+   }
+   for(let i=0;i<colW.length;i++)if(!colW[i])colW[i]=Math.max(flexMin,flexW);
    const colX=[];let acc=wpt-M;
    for(let i=0;i<colW.length;i++){acc-=colW[i];colX.push(acc)}
    const drawHead=()=>{
@@ -2004,7 +2031,8 @@ document.addEventListener('click',e=>{
  if(!t)return;
  const act=t.dataset.act;
  const A={
-  nav:()=>{showView(t.dataset.view);$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show')},
+  nav:()=>{showView(t.dataset.view,t.dataset.back?{fromBack:true}:undefined);$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show')},
+  'app-back':()=>{appGoBack();$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show')},
   hamburger:()=>{$('#sidebar').classList.toggle('open');$('#scrim').classList.toggle('show')},
   'open-sale':()=>saleModal(),
   'open-purchase':()=>purchaseModal(),
@@ -2019,7 +2047,7 @@ document.addEventListener('click',e=>{
   'open-openings':()=>openingsModal(),
   'invoice-sale':()=>openInvoice('sale',t.dataset.id),
   'invoice-purchase':()=>openInvoice('purchase',t.dataset.id),
-  'nav-back-invoice':()=>showView(invBack),
+  'nav-back-invoice':()=>showView(invBack,{fromBack:true}),
   'print-invoice':()=>printInvoice(),
   'pdf-invoice':()=>{printInvoice(1);const rr=invoiceRef&&invoiceData(invoiceRef.type,invoiceRef.id);pdfExport('فاکتور-'+(invoiceRef.type==='sale'?'فروش':'خرید')+(rr?'-'+rr.noStr:''))},
   'print-cheques':()=>printCheques(),
