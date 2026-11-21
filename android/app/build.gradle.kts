@@ -38,3 +38,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+dependencies {
+    // FileProvider برای باز کردن برگه‌های PDF چاپ در نسخهٔ نصبی
+    implementation("androidx.core:core:1.13.1")
+}
