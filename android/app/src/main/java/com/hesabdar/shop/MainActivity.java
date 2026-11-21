@@ -17,8 +17,13 @@ import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class MainActivity extends Activity {
     private WebView wv;
@@ -155,6 +160,64 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        @JavascriptInterface
+        public void openUrl(String url) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "باز کردن پیوند ممکن نشد", Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        }
+
+        /* بررسی نسخهٔ جدید به‌صورت بومی (خارج از WebView و بدون محدودیت CORS):
+           اول api.github.com و اگر در دسترس نبود، فایل version.json در مخزن */
+        @JavascriptInterface
+        public void checkUpdateNative() {
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    String result = "";
+                    String[] urls = {
+                        "https://api.github.com/repos/hamidsoh1349-bit/hesab/releases/latest",
+                        "https://raw.githubusercontent.com/hamidsoh1349-bit/hesab/main/version.json"
+                    };
+                    for (String u : urls) {
+                        HttpURLConnection c = null;
+                        try {
+                            c = (HttpURLConnection) new URL(u).openConnection();
+                            c.setConnectTimeout(8000);
+                            c.setReadTimeout(10000);
+                            c.setRequestProperty("User-Agent", "hesabdar-app");
+                            if (c.getResponseCode() == 200) {
+                                BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
+                                StringBuilder sb = new StringBuilder();
+                                String line;
+                                while ((line = r.readLine()) != null) sb.append(line);
+                                r.close();
+                                if (sb.length() > 2) { result = sb.toString(); break; }
+                            }
+                        } catch (Exception e) {
+                            // تلاش با نشانی بعدی
+                        } finally {
+                            if (c != null) c.disconnect();
+                        }
+                    }
+                    final String res = result;
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            wv.evaluateJavascript("window.__updResult&&window.__updResult(" + jsQuote(res) + ")", null);
+                        }
+                    });
+                }
+            }).start();
+        }
     }
 
     /* باز کردن APK دانلودشده برای نصب (از طریق FileProvider) */
@@ -174,6 +237,22 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             Toast.makeText(this, "نصب شروع نشد — فایل دانلودشده را از نوتیفیکیشن دانلود باز کنید", Toast.LENGTH_LONG).show();
         }
+    }
+
+    /* تبدیل رشته به ثابت جاوااسکریپتی امن برای evaluateJavascript */
+    static String jsQuote(String s) {
+        if (s == null) s = "";
+        StringBuilder b = new StringBuilder("\"");
+        for (char ch : s.toCharArray()) {
+            if (ch == '"' || ch == '\\') b.append('\\').append(ch);
+            else if (ch == '\n') b.append("\\n");
+            else if (ch == '\r') b.append("\\r");
+            else if (ch == '\t') b.append("\\t");
+            else if (ch == '<') b.append("\\u003c");
+            else if (ch < 32) b.append(String.format("\\u%04x", (int) ch));
+            else b.append(ch);
+        }
+        return b.append('"').toString();
     }
 
     @Override

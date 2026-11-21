@@ -764,7 +764,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.0.9';
+const APP_VER='1.0.10';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab';
 function cmpVer(a,b){
@@ -774,25 +774,65 @@ function cmpVer(a,b){
  return 0;
 }
 function checkUpdate(silent){
- fetch('https://api.github.com/repos/'+GH_REPO+'/releases/latest')
-  .then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json()})
-  .then(d=>{
-   const tag=String(d.tag_name||'').replace(/^v/,'');
-   if(!tag)return toast('اطلاعات نسخه پیدا نشد','err');
-   if(cmpVer(tag,APP_VER)<=0){if(!silent)toast('نسخهٔ شما ('+faDig(APP_VER)+') به‌روز است ✅');return}
-   const apk=(d.assets||[]).find(a=>a.name.endsWith('.apk'));
-   if(!apk)return toast('نسخهٔ جدید '+faDig(tag)+' پیدا شد ولی فایل نصبی هنوز منتشر نشده — کمی بعد تلاش کنید','err');
-   const key='upd-asked-'+tag;
-   if(silent&&localStorage.getItem(key))return;
-   localStorage.setItem(key,'1');
-   const notes=String(d.body||'').replace(/\r/g,'').replace(/\n+/g,' — ').slice(0,220);
-   ask('نسخهٔ جدید '+faDig(tag)+' منتشر شده است'+(notes?' — '+notes:'')+' — دریافت و نصب شود؟',()=>{
-    if(window.HesabAndroid&&window.HesabAndroid.installUpdate)window.HesabAndroid.installUpdate(apk.browser_download_url);
-    else window.open(apk.browser_download_url,'_blank');
-   });
-  })
-  .catch(()=>{if(!silent)toast('بررسی نسخه ممکن نشد — اینترنت دستگاه را بررسی کنید','err')});
+ if(!silent)toast('در حال بررسی نسخه…');
+ window.__updDone=false;
+ if(window.HesabAndroid&&window.HesabAndroid.checkUpdateNative){
+  /* نسخهٔ نصبی: چک بومی اندروید (خارج از WebView و بدون محدودیت CORS) */
+  const to=setTimeout(()=>{if(!window.__updDone){window.__updDone=true;jsCheck(silent)}},15000);
+  window.__updResult=j=>{
+   if(window.__updDone)return;
+   window.__updDone=true;clearTimeout(to);
+   if(j){try{handleRelease(JSON.parse(j),silent);return}catch(e){}}
+   jsCheck(silent);
+  };
+  try{window.HesabAndroid.checkUpdateNative()}catch(e){clearTimeout(to);jsCheck(silent)}
+ }else jsCheck(silent);
 }
+/* نسخهٔ وب و مسیر پشتیبانِ نسخهٔ نصبی: api.github.com → version.json خام مخزن → آینهٔ jsDelivr */
+function jsCheck(silent){
+ const urls=[
+  'https://api.github.com/repos/'+GH_REPO+'/releases/latest',
+  'https://raw.githubusercontent.com/'+GH_REPO+'/main/version.json',
+  'https://cdn.jsdelivr.net/gh/'+GH_REPO+'@main/version.json'
+ ];
+ const tryU=i=>{
+  if(i>=urls.length)return updFail(silent);
+  let done=false;
+  const ctl=typeof AbortController!=='undefined'?new AbortController():null;
+  const to=ctl?setTimeout(()=>{if(!done){done=true;tryU(i+1)}},9000):null;
+  fetch(urls[i],ctl?{signal:ctl.signal}:{})
+   .then(r=>{if(!r.ok)throw new Error('http');return r.json()})
+   .then(d=>{if(done)return;done=true;if(to)clearTimeout(to);handleRelease(d,silent)})
+   .catch(()=>{if(done)return;done=true;if(to)clearTimeout(to);tryU(i+1)});
+ };
+ tryU(0);
+}
+function handleRelease(d,silent){
+ const tag=String(d.tag_name||d.version||'').replace(/^v/,'');
+ if(!tag){if(!silent)toast('اطلاعات نسخه پیدا نشد','err');return}
+ if(cmpVer(tag,APP_VER)<=0){if(!silent)toast('نسخهٔ شما ('+faDig(APP_VER)+') به‌روز است ✅');return}
+ const assets=d.assets||[];
+ const aApk=assets.find(a=>a.name&&a.name.endsWith('.apk'));
+ const apk=(aApk&&aApk.browser_download_url)||d.apk||'';
+ if(!apk)return toast('نسخهٔ جدید '+faDig(tag)+' پیدا شد ولی فایل نصبی هنوز منتشر نشده — کمی بعد تلاش کنید','err');
+ const key='upd-asked-'+tag;
+ if(silent&&localStorage.getItem(key))return;
+ localStorage.setItem(key,'1');
+ const notes=String(d.body||d.notes||'').replace(/\r/g,'').replace(/\n+/g,' — ').slice(0,220);
+ ask('نسخهٔ جدید '+faDig(tag)+' منتشر شده است'+(notes?' — '+notes:'')+' — دریافت و نصب شود؟',()=>{
+  if(window.HesabAndroid&&window.HesabAndroid.installUpdate)window.HesabAndroid.installUpdate(apk);
+  else window.open(apk,'_blank');
+ });
+}
+function updFail(silent){
+ if(silent)return;
+ ask('بررسی خودکار نسخه ممکن نشد. اینترنت دستگاه را بررسی کنید؛ اگر اینترنت وصل است، احتمالاً سرور نسخه (گیت‌هاب) موقتاً از شبکهٔ شما در دسترس نیست. با زدن «بله» صفحهٔ دانلود نسخهٔ جدید باز می‌شود تا فایل نصبی را مستقیم دریافت کنید.',()=>{
+  const u='https://github.com/'+GH_REPO+'/releases/latest';
+  if(window.HesabAndroid&&window.HesabAndroid.openUrl)window.HesabAndroid.openUrl(u);
+  else window.open(u,'_blank');
+ });
+}
+
 let db;
 const EMPTY=()=>({version:3,settings:{shopName:'فروشگاه من',openingCash:0,density:'compact',paper:'A4',printFont:'M',invSeq:1000,purSeq:5000,invSeries:'',purSeries:'',retSaleSeq:2000,retPurSeq:7000},products:[],sales:[],purchases:[],expenses:[],payments:[],cheques:[],openings:{},returns:[],banks:[],bankTx:[],parties:[]});
 function load(){try{const r=localStorage.getItem(DB_KEY);if(!r)return null;const d=JSON.parse(r);if(!d||!d.settings||!Array.isArray(d.sales)||!Array.isArray(d.products))return null;return d}catch(e){return null}}
