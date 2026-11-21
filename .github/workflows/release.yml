@@ -107,13 +107,13 @@ jobs:
           mkdir -p dl
           cp "hesabdar-${V}-release.apk" dl/hesabdar-release.apk
           printf '{"version":"%s","notes":"","apk":"https://github.com/hamidsoh1349-bit/hesab-releases/releases/latest/download/hesabdar-release.apk"}\n' "$V" > version.json
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git clone "https://x-access-token:${RPAT}@github.com/hamidsoh1349-bit/hesab-releases.git" pub
           mkdir -p pub/dl
           cp version.json pub/version.json
           cp dl/hesabdar-release.apk pub/dl/hesabdar-release.apk
           cd pub
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "فایل‌های نسخهٔ ${V} [skip ci]" || echo "بدون تغییر"
           git push
