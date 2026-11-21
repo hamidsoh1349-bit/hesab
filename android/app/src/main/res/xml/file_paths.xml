@@ -2,4 +2,6 @@
 <!-- مسیرهای مجاز FileProvider برای اشتراک برگه‌های PDF چاپ -->
 <paths>
     <cache-path name="pdf" path="pdf/" />
+    <!-- فایل نصبی نسخهٔ جدید دانلودشده در پوشهٔ اختصاصی برنامه -->
+    <external-files-path name="apk" path="Download/" />
 </paths>

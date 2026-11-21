@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- برنامه کاملاً آفلاین است؛ اجازهٔ اینترنت ندارد و داده‌ها فقط روی دستگاه می‌ماند -->
+    <!-- اینترنت فقط برای «بررسی و دانلود نسخهٔ جدید» استفاده می‌شود؛ داده‌ها همچنان فقط روی دستگاه می‌مانند -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- باز کردن صفحهٔ نصب فایل APK دانلودشده (اندروید ۸ به بالا) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application
         android:label="حسابدار فروشگاه"
         android:icon="@mipmap/ic_launcher"
