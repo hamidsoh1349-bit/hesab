@@ -48,6 +48,24 @@ main{margin-right:236px;padding:18px 22px 70px;max-width:1160px}
 .card .v{font-size:clamp(14px,2vw,17px);font-weight:800;margin-top:2px}
 .card .v .unit{font-size:10.5px;color:var(--mut);font-weight:600;margin-inline-start:3px}
 .card .sub{color:var(--mut);font-size:11px;margin-top:4px;line-height:1.7}
+/* ---------- خانه: hero و کاشی‌های منو ---------- */
+.hero{position:relative;border-radius:20px;padding:clamp(18px,4vw,34px);margin-bottom:18px;color:#fff;overflow:hidden;background:linear-gradient(135deg,#1e3a8a 0%,#0f766e 55%,#10b981 100%)}
+.hero:before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 85% 20%,rgba(255,255,255,.14) 0,transparent 32%),radial-gradient(circle at 10% 90%,rgba(255,255,255,.10) 0,transparent 30%),repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 12px,transparent 12px 24px)}
+.hero>*{position:relative}
+.hero-badge{display:inline-block;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700}
+.hero h2{margin:10px 0 2px;font-size:clamp(20px,4.5vw,30px);font-weight:900}
+.hero-date{font-size:13px;opacity:.92}
+.hero-sub{margin-top:10px;font-size:12.5px;opacity:.85;line-height:1.9;max-width:560px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{border:none;border-radius:16px;padding:16px 12px;color:#fff;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;box-shadow:0 4px 14px rgba(15,23,42,.12);transition:transform .15s,box-shadow .15s;font-family:inherit}
+.tile:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(15,23,42,.2)}
+.tile-ic{font-size:26px}
+.tile b{font-size:14px}
+.tile small{font-size:10.5px;opacity:.85;line-height:1.6}
+@media(max-width:420px){.tiles{grid-template-columns:repeat(2,1fr)}}
+.rti-row{display:grid;grid-template-columns:1fr 80px 110px 34px;gap:6px;margin-bottom:6px}
+.rti-row select,.rti-row input{padding:7px 8px;border:1px solid var(--line);border-radius:8px;font-family:inherit}
+@media(max-width:480px){.rti-row{grid-template-columns:1fr 70px 90px 30px}}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
 .panel h3{font-size:16.5px;margin-bottom:10px}
 .grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
@@ -601,18 +619,21 @@ window.__VZ={R:"AAEAAAAPAIAAAwBwR0RFRqgcpLkAAW0IAAABqkdQT1PTVhWrAAFutAAAVHpHU1VC
  <aside id="sidebar">
   <div class="brand"><span class="logo">🧾</span><span><b>حسابدار فروشگاه</b><small>نسخهٔ نمونه — امور شخصی</small></span></div>
   <nav>
-   <button data-act="nav" data-view="dashboard"><span class="ic">🏠</span> داشبورد</button>
-   <button data-act="nav" data-view="sales"><span class="ic">🛒</span> فروش‌ها</button>
-   <button data-act="nav" data-view="purchases"><span class="ic">🛍</span> خریدها</button>
-   <button data-act="nav" data-view="expenses"><span class="ic">💸</span> هزینه‌ها</button>
-   <button data-act="nav" data-view="products"><span class="ic">📦</span> کالاها</button>
-   <button data-act="nav" data-view="parties"><span class="ic">🤝</span> طرف حساب‌ها</button>
-   <button data-act="nav" data-view="finance"><span class="ic">💳</span> مدیریت مالی</button>
-   <button data-act="nav" data-view="cheques"><span class="ic">📝</span> چک‌ها</button>
-   <button data-act="nav" data-view="banks"><span class="ic">🏦</span> بانک‌ها</button>
-   <button data-act="nav" data-view="reports"><span class="ic">📊</span> گزارش‌ها</button>
-   <button data-act="nav" data-view="settings"><span class="ic">⚙️</span> تنظیمات</button>
-  </nav>
+    <button data-act="nav" data-view="dashboard"><span class="ic">🏠</span> خانه</button>
+    <button data-act="nav" data-view="sales"><span class="ic">🛒</span> فروش‌ها</button>
+    <button data-act="nav" data-view="purchases"><span class="ic">🛍</span> خریدها</button>
+    <button data-act="nav" data-view="retsales"><span class="ic">↩️</span> برگشت فروش</button>
+    <button data-act="nav" data-view="retpurchases"><span class="ic">↩️</span> برگشت خرید</button>
+    <button data-act="nav" data-view="expenses"><span class="ic">💸</span> هزینه‌ها</button>
+    <button data-act="nav" data-view="products"><span class="ic">📦</span> کالاها</button>
+    <button data-act="nav" data-view="parties"><span class="ic">🤝</span> طرف حساب‌ها</button>
+    <button data-act="nav" data-view="finance"><span class="ic">💳</span> مدیریت مالی</button>
+    <button data-act="nav" data-view="cheques"><span class="ic">📝</span> چک‌ها</button>
+    <button data-act="nav" data-view="banks"><span class="ic">🏦</span> بانک‌ها</button>
+    <button data-act="nav" data-view="stats"><span class="ic">📊</span> آمار</button>
+    <button data-act="nav" data-view="reports"><span class="ic">📈</span> گزارش‌ها</button>
+    <button data-act="nav" data-view="settings"><span class="ic">⚙️</span> تنظیمات</button>
+   </nav>
   <div class="sidefoot">داده‌ها فقط در همین مرورگر ذخیره می‌شود.<br>از «تنظیمات» پشتیبان بگیرید.</div>
  </aside>
  <div id="scrim" data-act="hamburger"></div>
@@ -624,6 +645,9 @@ window.__VZ={R:"AAEAAAAPAIAAAwBwR0RFRqgcpLkAAW0IAAABqkdQT1PTVhWrAAFutAAAVHpHU1VC
    <span class="date" id="todayDate"></span>
   </div>
   <section id="view-dashboard" class="view"></section>
+  <section id="view-stats" class="view hidden"></section>
+  <section id="view-retsales" class="view hidden"></section>
+  <section id="view-retpurchases" class="view hidden"></section>
   <section id="view-sales" class="view hidden"></section>
   <section id="view-purchases" class="view hidden"></section>
   <section id="view-expenses" class="view hidden"></section>
@@ -741,7 +765,7 @@ function jdateInput(id,iso,label){
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
 let db;
-const EMPTY=()=>({version:3,settings:{shopName:'فروشگاه من',openingCash:0,density:'compact',paper:'A4',printFont:'M',invSeq:1000,purSeq:5000,invSeries:'',purSeries:''},products:[],sales:[],purchases:[],expenses:[],payments:[],cheques:[],openings:{},returns:[],banks:[],bankTx:[]});
+const EMPTY=()=>({version:3,settings:{shopName:'فروشگاه من',openingCash:0,density:'compact',paper:'A4',printFont:'M',invSeq:1000,purSeq:5000,invSeries:'',purSeries:'',retSaleSeq:2000,retPurSeq:7000},products:[],sales:[],purchases:[],expenses:[],payments:[],cheques:[],openings:{},returns:[],banks:[],bankTx:[]});
 function load(){try{const r=localStorage.getItem(DB_KEY);if(!r)return null;const d=JSON.parse(r);if(!d||!d.settings||!Array.isArray(d.sales)||!Array.isArray(d.products))return null;return d}catch(e){return null}}
 function save(){try{localStorage.setItem(DB_KEY,JSON.stringify(db))}catch(e){}}
 function migrate(){
@@ -751,6 +775,8 @@ function migrate(){
  db.settings.printFont=db.settings.printFont||'M';
  db.settings.invSeries=typeof db.settings.invSeries==='string'?db.settings.invSeries:'';
  db.settings.purSeries=typeof db.settings.purSeries==='string'?db.settings.purSeries:'';
+ db.settings.retSaleSeq=db.settings.retSaleSeq||2000;
+ db.settings.retPurSeq=db.settings.retPurSeq||7000;
  db.products=Array.isArray(db.products)?db.products:[];
  db.sales=Array.isArray(db.sales)?db.sales:[];
  db.purchases=Array.isArray(db.purchases)?db.purchases:[];
@@ -760,6 +786,7 @@ function migrate(){
  db.returns=Array.isArray(db.returns)?db.returns:[];
  db.banks=Array.isArray(db.banks)?db.banks:[];
  db.bankTx=Array.isArray(db.bankTx)?db.bankTx:[];
+ (db.returns||[]).forEach(r=>{if(!r.no){if(r.type==='sale')r.no=++db.settings.retSaleSeq;else r.no=++db.settings.retPurSeq}});
  db.openings=(db.openings&&typeof db.openings==='object')?db.openings:{};
  db.expenses.forEach(e=>{if(!e.pay)e.pay='cash'});
  db.payments.forEach(p=>{if(!p.name&&p.customer)p.name=p.customer;if(!p.dir)p.dir='in';delete p.customer});
@@ -867,19 +894,19 @@ function seed(){
  const returns=[];
  const dSale=sales.find(s=>s.customer==='آقای رضایی');
  if(dSale){const it=dSale.items[0];
-  returns.push({id:'r1',type:'sale',refId:dSale.id,refNo:dSale.no,date:dayISO(10),party:dSale.customer,items:[{pid:it.pid,name:it.name,qty:1,price:it.price,cost:it.cost||0}],total:it.price});
+  returns.push({id:'r1',no:2001,type:'sale',refId:dSale.id,refNo:dSale.no,date:dayISO(10),party:dSale.customer,items:[{pid:it.pid,name:it.name,qty:1,price:it.price,cost:it.cost||0}],total:it.price});
   const pr=products.find(p=>p.id===it.pid);if(pr)pr.stock+=1;
  }
  const dPur=purchases.find(p=>p.supplier==='فروشگاه عمده علی‌ها');
  if(dPur){const it=dPur.items[0];
-  returns.push({id:'r2',type:'purchase',refId:dPur.id,refNo:dPur.no,date:dayISO(8),party:dPur.supplier,items:[{pid:it.pid,name:it.name,qty:1,price:it.price,cost:0}],total:it.price});
+  returns.push({id:'r2',no:7001,type:'purchase',refId:dPur.id,refNo:dPur.no,date:dayISO(8),party:dPur.supplier,items:[{pid:it.pid,name:it.name,qty:1,price:it.price,cost:0}],total:it.price});
   const pr=products.find(p=>p.id===it.pid);if(pr)pr.stock-=1;
  }
  /* شماره‌گذاری فاکتورها به ترتیب تاریخ */
  [...sales].sort((a,b)=>a.date<b.date?-1:1).forEach((s,i)=>{s.no=1001+i});
  [...purchases].sort((a,b)=>a.date<b.date?-1:1).forEach((p,i)=>{p.no=5001+i});
  return {version:3,
-  settings:{shopName:'فروشگاه نمونه',openingCash:12000000,density:'compact',paper:'A4',printFont:'M',invSeq:1000+sales.length,purSeq:5000+purchases.length,invSeries:'الف',purSeries:'ب'},
+  settings:{shopName:'فروشگاه نمونه',openingCash:12000000,density:'compact',paper:'A4',printFont:'M',invSeq:1000+sales.length,purSeq:5000+purchases.length,invSeries:'الف',purSeries:'ب',retSaleSeq:2001,retPurSeq:7001},
   openings:{'آقای صادقی':{amount:500000,dir:'debtor'}},
   products,sales,purchases,expenses,payments,cheques,returns,banks,bankTx};
 }
@@ -912,7 +939,7 @@ function ledgerOf(name){
   if(p.pay==='cash')rows.push({date:p.date,kind:'payment',label:'پرداخت نقدی همان فاکتور خرید',ref:p.id,debit:p.total,credit:0});
  });
  (db.returns||[]).filter(r=>r.party===name).forEach(r=>{
-  const lbl=(r.type==='sale'?'برگشت فروش':'برگشت خرید')+(r.refNo?' فاکتور شماره '+invNoStr(r.refNo,db.settings[r.type==='sale'?'invSeries':'purSeries']):'')+' — '+r.items.map(i=>i.name+' ×'+fmt(i.qty)).join('، ');
+  const lbl=(r.type==='sale'?'برگشت فروش':'برگشت خرید')+(r.no?' شماره '+retNoStr(r):'')+(r.refNo?' (مرجع: فاکتور '+faDig(r.refNo)+')':'')+' — '+r.items.map(i=>i.name+' ×'+fmt(i.qty)).join('، ');
   if(r.type==='sale')rows.push({date:r.date,kind:'sale-return',label:lbl,ref:r.refId,debit:0,credit:r.total});
   else rows.push({date:r.date,kind:'purchase-return',label:lbl,ref:r.refId,debit:r.total,credit:0});
  });
@@ -1003,7 +1030,7 @@ const KIND={sale:['green','فروش'],purchase:['blue','خرید'],expense:['red
 function renderAll(){
  reconcile();save();
  $('#shopName').textContent=db.settings.shopName;
- ({dashboard:renderDashboard,sales:renderSales,purchases:renderPurchases,expenses:renderExpenses,products:renderProducts,parties:renderParties,finance:renderFinance,cheques:renderCheques,banks:renderBanks,ledger:renderLedger,invoice:renderInvoice,reports:renderReports,settings:renderSettings})[view]();
+ ({dashboard:renderDashboard,stats:renderStats,retsales:()=>renderReturns('sale'),retpurchases:()=>renderReturns('purchase'),sales:renderSales,purchases:renderPurchases,expenses:renderExpenses,products:renderProducts,parties:renderParties,finance:renderFinance,cheques:renderCheques,banks:renderBanks,ledger:renderLedger,invoice:renderInvoice,reports:renderReports,settings:renderSettings})[view]();
 }
 function showView(v,opts){
  if(!(opts&&opts.fromBack)&&v!==view&&view)viewStack.push(view);
@@ -1025,6 +1052,8 @@ function appGoBack(){
 window.appGoBack=appGoBack;
 const card=(t,v,sub,ic)=>'<div class="card"><div class="ic">'+ic+'</div><div class="t">'+t+'</div><div class="v">'+v+'</div>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>';
 const tom=n=>fmt(n)+'<span class="unit">تومان</span>';
+/* انتخاب اندازهٔ کاغذ چاپ در دسترس کاربر — قبل از زدن دکمهٔ چاپ */
+const paperSel=()=>'<select id="paperSel" title="اندازهٔ کاغذ چاپ">'+[['A4','A4 عمودی'],['A5','A5 کوچک'],['LETTER','Letter'],['LEGAL','Legal'],['A4L','A4 افقی']].map(o=>'<option value="'+o[0]+'"'+(db.settings.paper===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
 const partiesDatalist=()=>'<datalist id="parties-list">'+allParties().map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>';
 function roleBadges(name){
  const roles=[];
@@ -1034,8 +1063,34 @@ function roleBadges(name){
  return roles;
 }
 
+/* ---------- خانه: منوی اصلی به‌صورت کاشی‌های رنگی روی زمینهٔ حسابداری ---------- */
+const MENU_TILES=[
+ ['sales','🛒','فروش‌ها','ثبت فاکتور فروش و فهرست فروش‌ها','#10b981','#059669'],
+ ['purchases','🛍','خریدها','حساب خرید از تأمین‌کننده‌ها','#3b82f6','#2563eb'],
+ ['retsales','↩️','برگشت فروش','سند برگشت کالای مشتری','#f59e0b','#d97706'],
+ ['retpurchases','↩️','برگشت خرید','سند برگشت جنس به فروشنده','#8b5cf6','#7c3aed'],
+ ['expenses','💸','هزینه‌ها','اجاره، قبوض، حقوق و متفرقه','#ef4444','#dc2626'],
+ ['products','📦','کالاها','مدیریت اجناس و موجودی انبار','#0ea5e9','#0284c7'],
+ ['parties','🤝','طرف حساب‌ها','مشتری‌ها و تأمین‌کننده‌ها و دفتر معین','#14b8a6','#0d9488'],
+ ['finance','💳','مدیریت مالی','دریافت و پرداخت وجه و افتتاحیه','#6366f1','#4f46e5'],
+ ['cheques','📝','چک‌ها','دفتر چک‌های دریافتی و صادره','#64748b','#475569'],
+ ['banks','🏦','بانک‌ها','حساب‌های بانکی، واریز و برداشت','#f97316','#ea580c'],
+ ['stats','📊','آمار','فروش، سود، صندوق و روند فروش','#22c55e','#16a34a'],
+ ['reports','📈','گزارش‌ها','گزارش ماهانه و سود فروش کالاها','#eab308','#ca8a04'],
+ ['settings','⚙️','تنظیمات','فروشگاه، چاپ، پشتیبان‌گیری','#94a3b8','#64748b']];
 function renderDashboard(){
  const el=$('#view-dashboard');
+ const tiles=MENU_TILES.map(t=>'<button class="tile" data-act="nav" data-view="'+t[0]+'" style="background:linear-gradient(135deg,'+t[4]+','+t[5]+')"><span class="tile-ic">'+t[1]+'</span><b>'+t[2]+'</b><small>'+t[3]+'</small></button>').join('');
+ el.innerHTML='<div class="hero">'
+  +'<div class="hero-badge">🧾 سامانهٔ حسابداری فروشگاهی</div>'
+  +'<h2>'+esc(db.settings.shopName)+'</h2>'
+  +'<p class="hero-date">📅 '+faDate(today())+'</p>'
+  +'<p class="hero-sub">هر بخش را از کاشی‌های زیر باز کنید. آمار، نمودارها و آخرین گردش‌ها در بخش «آمار» جمع شده است و ریز معین هر طرف حساب هم از همان‌جا در دسترس است.</p>'
+  +'</div>'
+  +'<div class="tiles">'+tiles+'</div>';
+}
+function renderStats(){
+ const el=$('#view-stats');
  const ts=todaySales(),ms=monthSales(),mp=monthPurchases(),me=monthExpenses();
  const monthProfit=sum(ms.map(saleProfit))-sum(me.map(e=>e.amount))-sum((db.returns||[]).filter(r=>r.type==='sale'&&inMonth(r.date)).flatMap(r=>r.items).map(it=>(it.price-(it.cost||0))*it.qty));
  const sides=balanceSides();
@@ -1086,7 +1141,6 @@ function renderSales(){
   +'<td class="nowrap">'+fmt(s.total)+(retTotal(s.id,'sale')>0?' <span class="muted small">(برگشت '+fmt(retTotal(s.id,'sale'))+')</span>':'')+'</td><td class="nowrap profit">'+fmt(saleProfit(s)-retProfitLoss(s.id))+'</td>'
   +'<td>'+(s.type==='credit'?'<span class="badge '+(s.settled?'green':'red')+'">'+(s.settled?'تسویه شده':'پرداخت‌نشده')+'</span>':'—')+'</td>'
   +'<td class="nowrap"><button class="btn sm primary" data-act="invoice-sale" data-id="'+s.id+'" title="نمایش و چاپ فاکتور">پیش‌نمایش</button>'
-  +'<button class="btn sm" data-act="return-sale" data-id="'+s.id+'" title="ثبت برگشت از این فروش">↩ برگشت</button>'
   +'<button class="btn sm" data-act="del-sale" data-id="'+s.id+'" title="حذف">حذف</button></td></tr>';
  };
  el.innerHTML='<div class="viewhead"><h2>فروش‌ها</h2><div class="hactions">'
@@ -1110,7 +1164,6 @@ function renderPurchases(){
   +'<td><span class="badge '+badge+'" title="'+esc(payTxt)+'">'+PAY_LABEL[p.pay]+'</span></td>'
   +'<td class="nowrap minus">'+fmt(p.total)+(retTotal(p.id,'purchase')>0?' <span class="muted small">(برگشت '+fmt(retTotal(p.id,'purchase'))+')</span>':'')+'</td>'
   +'<td class="nowrap"><button class="btn sm primary" data-act="invoice-purchase" data-id="'+p.id+'" title="نمایش و چاپ فاکتور">پیش‌نمایش</button>'
-  +'<button class="btn sm" data-act="return-purchase" data-id="'+p.id+'" title="ثبت برگشت به تأمین‌کننده">↩ برگشت</button>'
   +'<button class="btn sm" data-act="del-purchase" data-id="'+p.id+'" title="حذف">حذف</button></td></tr>';
  };
  el.innerHTML='<div class="viewhead"><h2>خریدها (حساب خرید)</h2><div class="hactions">'
@@ -1161,6 +1214,7 @@ function renderParties(){
   +'<select id="partiesFilter"><option value="all"'+(partiesFilter==='all'?' selected':'')+'>همه</option><option value="debtor"'+(partiesFilter==='debtor'?' selected':'')+'>بدهکار (به ما بدهکار)</option><option value="creditor"'+(partiesFilter==='creditor'?' selected':'')+'>بستانکار (ما بدهکاریم)</option></select>'
   +'<button class="btn" data-act="open-openings">⚖️ مانده اول دوره</button>'
   +'<select id="parties-print-mode"><option value="both">چاپ هر دو لیست</option><option value="debtor">چاپ فقط بدهکارها</option><option value="creditor">چاپ فقط بستانکارها</option></select>'
+  +paperSel()
   +'<button class="btn primary" data-act="print-parties">🖨 چاپ لیست</button><button class="btn" data-act="pdf-parties">⬇ PDF لیست</button>'
   +'</div></div>'
   +'<div class="table-wrap"><table class="tbl"><thead><tr><th>طرف حساب</th><th>نقش</th><th>جمع بدهکار</th><th>جمع بستانکار</th><th>مانده حساب</th><th>عملیات</th></tr></thead><tbody id="party-rows"></tbody></table></div>'
@@ -1248,6 +1302,7 @@ function renderCheques(){
   +'<select id="chequeFilter"><option value="all"'+(chequeFilter==='all'?' selected':'')+'>همه</option><option value="in"'+(chequeFilter==='in'?' selected':'')+'>دریافتی</option><option value="out"'+(chequeFilter==='out'?' selected':'')+'>صادره</option><option value="open"'+(chequeFilter==='open'?' selected':'')+'>در جریان</option><option value="bounced"'+(chequeFilter==='bounced'?' selected':'')+'>برگشتی</option></select>'
   +'<button class="btn" data-act="open-recon">🎯 راس‌گیری با بانک</button>'
   +'<button class="btn" data-act="print-cheques">🖨 چاپ دفتر چک</button><button class="btn" data-act="pdf-cheques">⬇ PDF دفتر چک</button>'
+  +paperSel()
   +'<button class="btn primary" data-act="open-cheque">＋ ثبت چک جدید</button></div></div>'
   +'<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">'
   +card('چک‌های دریافتی در جریان',tom(sum(openIn.map(c=>c.amount))),fmt(openIn.length)+' فقره — بعد از وصول به صندوق اضافه می‌شود','🧮')
@@ -1282,6 +1337,7 @@ function renderLedger(){
  const dirTxt=bal>0?'مانده بدهکار است (طرف حساب به ما بدهکار)':bal<0?'مانده بستانکار است (ما به طرف حساب بدهکاریم)':'حساب تسویه‌شده است';
  el.innerHTML='<div class="viewhead"><h2>ریز معین حساب — '+esc(ledgerName)+'</h2><div class="hactions">'
   +'<button class="btn" data-act="nav" data-view="parties" data-back="1">→ برگشت به طرف حساب‌ها</button>'
+  +paperSel()
   +'<button class="btn primary" data-act="print-ledger">🖨 چاپ (با پیش‌نمایش)</button><button class="btn" data-act="pdf-ledger">⬇ PDF ریز معین</button></div></div>'
   +'<div class="muted small" style="margin:-6px 0 12px">فروشگاه: <b>'+esc(db.settings.shopName)+'</b> — تهیه‌شده در '+faDate(today())+'</div>'
   +'<div class="panel"><h3>بازهٔ تاریخ</h3><div class="frow2">'
@@ -1322,6 +1378,15 @@ function printLedger(silent){
 }
 /* ---------- فاکتور فروش و خرید (صفحه جداگانه + چاپ) ---------- */
 function invoiceData(type,id){
+ if(type==='ret-sale'||type==='ret-pur'){
+  const r=(db.returns||[]).find(x=>x.id===id);if(!r)return null;
+  return {title:r.type==='sale'?'سند برگشت فروش':'سند برگشت خرید',no:r.no,noStr:retNoStr(r),date:r.date,
+   partyLabel:r.type==='sale'?'مشتری':'تأمین‌کننده',party:r.party||'—',
+   pay:'سند مستقل برگشت — در حساب طرف حساب منظور شد',
+   status:r.refNo?'مرجع: فاکتور شماره '+faDig(r.refNo)+(r.note?' — '+r.note:''):(r.note||''),
+   priceLabel:'قیمت واحد (تومان)',items:r.items,total:r.total,
+   sign1:'مهر و امضای فروشگاه',sign2:r.type==='sale'?'امضای مشتری':'امضای فروشنده'};
+ }
  if(type==='sale'){
   const s=db.sales.find(x=>x.id===id);if(!s)return null;
   return {title:'فاکتور فروش',no:s.no,noStr:invNoStr(s.no,db.settings.invSeries),date:s.date,partyLabel:'خریدار',party:s.customer||'فروش نقدی — بدون نام',
@@ -1347,16 +1412,16 @@ function renderInvoice(){
  if(!d){el.innerHTML=empty('فاکتور یافت نشد');return}
  const items=d.items.map((it,i)=>'<tr><td class="nowrap">'+fmt(i+1)+'</td><td class="keep">'+esc(it.name)+'</td><td class="nowrap">'+fmt(it.qty)+'</td><td class="nowrap">'+fmt(it.price)+'</td><td class="nowrap">'+fmt(it.qty*it.price)+'</td></tr>').join('');
  el.innerHTML='<div class="viewhead"><h2>'+d.title+' — شماره '+d.noStr+'</h2><div class="hactions">'
-  +'<button class="btn" data-act="nav-back-invoice">→ بازگشت به '+(invBack==='sales'?'فروش‌ها':'خریدها')+'</button>'
-   +'<button class="btn" data-act="return-'+invoiceRef.type+'" data-id="'+invoiceRef.id+'" title="ثبت برگشت">↩ برگشت از این '+(invoiceRef.type==='sale'?'فروش':'خرید')+'</button>'
-  +'<button class="btn primary" data-act="print-invoice">🖨 چاپ فاکتور</button><button class="btn" data-act="pdf-invoice">⬇ PDF فاکتور</button></div></div>'
-  +'<div class="muted small" style="margin:-6px 0 12px">فروشگاه: <b>'+esc(db.settings.shopName)+'</b> — این صفحه پیش‌نمایش فاکتور است؛ خروجی چاپ دقیقاً همین است.</div>'
+  +'<button class="btn" data-act="nav-back-invoice">→ بازگشت به '+(INV_BACK_LABEL[invBack]||'قبلی')+'</button>'
+  +paperSel()
+  +'<button class="btn primary" data-act="print-invoice">🖨 چاپ</button><button class="btn" data-act="pdf-invoice">⬇ PDF</button></div></div>'
+  +'<div class="muted small" style="margin:-6px 0 12px">فروشگاه: <b>'+esc(db.settings.shopName)+'</b> — این صفحه پیش‌نمایش '+(invoiceRef.type.indexOf('ret-')===0?'سند برگشت':'فاکتور')+' است؛ خروجی چاپ دقیقاً همین است.</div>'
   +'<div class="panel inv-doc">'
   +'<div class="inv-head"><div><b>'+esc(db.settings.shopName)+'</b><br><span class="muted small">'+d.title+'</span></div>'
-  +'<div class="small" style="text-align:left">شماره فاکتور: <b>'+d.noStr+'</b><br>تاریخ: '+faDate(d.date)+'</div></div>'
+   +'<div class="small" style="text-align:left">'+(invoiceRef.type.indexOf('ret-')===0?'شماره سند: <b>':'شماره فاکتور: <b>')+d.noStr+'</b><br>تاریخ: '+faDate(d.date)+'</div></div>'
   +'<div class="inv-meta"><span>'+d.partyLabel+': <b>'+esc(d.party)+'</b></span><span>'+esc(d.pay)+'</span>'+(d.status?'<span>'+esc(d.status)+'</span>':'')+'</div>'
   +'<div class="table-wrap"><table class="tbl"><thead><tr><th style="width:50px">ردیف</th><th>شرح کالا</th><th style="width:80px">تعداد</th><th style="width:140px">'+d.priceLabel+'</th><th style="width:140px">مبلغ (تومان)</th></tr></thead><tbody>'+items+'</tbody></table></div>'
-  +'<div class="cart-total" style="font-size:16px"><span>جمع کل فاکتور</span><b>'+money(d.total)+'</b></div>'
+  +'<div class="cart-total" style="font-size:16px"><span>'+(invoiceRef.type.indexOf('ret-')===0?'جمع کل سند برگشت':'جمع کل فاکتور')+'</span><b>'+money(d.total)+'</b></div>'
   +'<div class="inv-sign"><span>'+d.sign1+'</span><span>'+d.sign2+'</span></div></div>';
 }
 function printInvoice(silent){
@@ -1365,12 +1430,12 @@ function printInvoice(silent){
  const items=d.items.map((it,i)=>'<tr><td class="num">'+fmt(i+1)+'</td><td>'+esc(it.name)+'</td><td class="num">'+fmt(it.qty)+'</td><td class="num">'+fmt(it.price)+'</td><td class="num">'+fmt(it.qty*it.price)+'</td></tr>').join('');
  $('#printArea').innerHTML=
   '<div class="phead"><div><b>'+esc(db.settings.shopName)+'</b><br><small>'+d.title+'</small></div>'
-  +'<div style="text-align:left"><small>شماره فاکتور: '+d.noStr+'<br>تاریخ: '+faDate(d.date)+'</small></div></div>'
+   +'<div style="text-align:left"><small>'+(invoiceRef.type.indexOf('ret-')===0?'شماره سند: ':'شماره فاکتور: ')+d.noStr+'<br>تاریخ: '+faDate(d.date)+'</small></div></div>'
   +'<div class="psum" style="border-width:1px"><span>'+d.partyLabel+': <b>'+esc(d.party)+'</b></span><span>'+esc(d.pay)+'</span>'+(d.status?'<span>'+esc(d.status)+'</span>':'')+'</div>'
   +'<table class="ptbl"><thead><tr><th style="width:34px">ردیف</th><th>شرح کالا</th><th style="width:70px">تعداد</th><th style="width:120px">'+d.priceLabel+'</th><th style="width:120px">مبلغ</th></tr></thead><tbody>'+items+'</tbody></table>'
-  +'<div class="psum"><span>تعداد اقلام: '+fmt(d.items.length)+'</span><span><b>جمع کل فاکتور: '+fmt(d.total)+' تومان</b></span></div>'
+  +'<div class="psum"><span>تعداد اقلام: '+fmt(d.items.length)+'</span><span><b>'+(invoiceRef.type.indexOf('ret-')===0?'جمع کل سند برگشت: ':'جمع کل فاکتور: ')+fmt(d.total)+' تومان</b></span></div>'
   +'<div class="psign"><span>'+d.sign1+'</span><span>'+d.sign2+'</span></div>';
- if(!silent)appPrint('فاکتور-'+(invoiceRef.type==='sale'?'فروش':'خرید')+'-'+(d.noStr||''));
+ if(!silent)appPrint((invoiceRef.type==='ret-sale'?'برگشت-فروش':invoiceRef.type==='ret-pur'?'برگشت-خرید':'فاکتور-'+(invoiceRef.type==='sale'?'فروش':'خرید'))+'-'+(d.noStr||''));
 }
 
 /* ---------- چاپ دفتر چک (صادره / وارده، مرتب بر اساس سررسید) ---------- */
@@ -2078,45 +2143,77 @@ function submitOpenings(){
  toast('مانده‌های اول دوره ذخیره شد ✅');
 }
 
-/* ---------- برگشت از فروش و خرید ---------- */
-const returnedQty=(type,id,pid)=>sum((db.returns||[]).filter(r=>r.type===type&&r.refId===id).flatMap(r=>r.items).filter(i=>i.pid===pid).map(i=>i.qty));
-function returnModal(type,id){
- const src=type==='sale'?db.sales.find(x=>x.id===id):db.purchases.find(x=>x.id===id);
- if(!src){toast('سند یافت نشد','err');return}
- const party=type==='sale'?(src.customer||'فروش نقدی — بدون نام'):src.supplier;
- const agg={};
- src.items.forEach(it=>{if(!agg[it.pid])agg[it.pid]={name:it.name,price:it.price,cost:it.cost||0,qty:0};agg[it.pid].qty+=it.qty});
- const rows=Object.keys(agg).map(pid=>{
-  const a=agg[pid],done=returnedQty(type,id,pid),rem=Math.max(0,a.qty-done);
-  return '<tr><td>'+esc(a.name)+'</td><td class="nowrap">'+fmt(a.qty)+'</td><td class="nowrap">'+fmt(done)+'</td>'
-  +'<td><input type="number" min="0" max="'+rem+'" value="0" data-pid="'+pid+'" data-price="'+a.price+'" data-cost="'+a.cost+'" class="rt-qty" style="width:90px"></td></tr>';
- }).join('');
- openModal('<h3 class="mtitle">↩ '+(type==='sale'?'برگشت فروش':'برگشت خرید')+' — شماره '+invNoStr(src.no,db.settings[type==='sale'?'invSeries':'purSeries'])+'</h3>'
- +'<p class="muted small">طرف حساب: <b>'+esc(party||'—')+'</b> — برگشت‌ها در معین طرف حساب‌های اعتباری به‌صورت سند برگشت ثبت و موجودی کالاها اصلاح می‌شود. اگر فاکتور نقدی بوده، مبلغ برگشت خودکار از صندوق کسر (فروش) یا به صندوق اضافه (خرید) می‌شود.</p>'
- +'<form id="frm-return" data-type="'+type+'" data-id="'+id+'"><div class="table-wrap"><table class="tbl"><thead><tr><th>کالا</th><th>در فاکتور</th><th>بازگردانده‌شده</th><th>تعداد برگشت</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
- +jdateInput('rt-date',today(),'تاریخ برگشت')
- +'<div class="factions"><button type="button" class="btn" data-act="close-modal">انصراف</button><button class="btn primary">ثبت برگشت</button></div></form>');
+/* ---------- برگشت از فروش و خرید (سند مستقل با پیش‌نمایش و چاپ) ---------- */
+const retNoStr=r=>(r.type==='sale'?'بر-':'برخ-')+faDig(r.no);
+const INV_BACK_LABEL={sales:'فروش‌ها',purchases:'خریدها',retsales:'برگشت فروش',retpurchases:'برگشت خرید'};
+function renderReturns(type){
+ const el=$(type==='sale'?'#view-retsales':'#view-retpurchases');
+ const list=(db.returns||[]).filter(r=>r.type===type).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+ const row=r=>{
+  const items=r.items.map(it=>esc(it.name)+' ×'+fmt(it.qty)).join('، ');
+  return '<tr><td class="nowrap">'+retNoStr(r)+'</td><td class="nowrap">'+faDate(r.date)+'</td><td>'+esc(r.party||'—')+'</td><td class="items">'+items+'</td>'
+  +'<td class="nowrap">'+fmt(r.total)+(r.refNo?' <span class="muted small">(مرجع: فاکتور '+faDig(r.refNo)+')</span>':'')+'</td>'
+  +'<td class="nowrap"><button class="btn sm primary" data-act="invoice-ret" data-id="'+r.id+'" title="نمایش و چاپ سند برگشت">پیش‌نمایش</button>'
+  +'<button class="btn sm" data-act="del-return" data-id="'+r.id+'" title="حذف سند برگشت">حذف</button></td></tr>';
+ };
+ el.innerHTML='<div class="viewhead"><h2>'+(type==='sale'?'برگشت فروش':'برگشت خرید')+'</h2><div class="hactions">'
+  +'<button class="btn primary" data-act="open-return" data-type="'+type+'">＋ ثبت برگشت جدید</button></div></div>'
+  +'<div class="info">↩️ برگشت‌ها به‌صورت <b>سند مستقل</b> ثبت و در ریز معین طرف حساب منظور می‌شوند'+(type==='sale'?' (کالای برگشتی به انبار اضافه می‌شود)':' (کالای برگشتی از انبار کسر می‌شود)')+'. برای هر سند، «پیش‌نمایش» و چاپ در صفحهٔ خود سند وجود دارد.</div>'
+  +'<div class="table-wrap"><table class="tbl"><thead><tr><th>شماره</th><th>تاریخ</th><th>طرف حساب</th><th>اقلام</th><th>مبلغ (تومان)</th><th>عملیات</th></tr></thead><tbody>'
+  +(list.length?list.map(row).join(''):'<tr><td colspan="6">'+empty('سند برگشتی ثبت نشده است')+'</td></tr>')
+  +'</tbody></table></div>'
+  +'<div class="sumline">جمع اسناد برگشت این فهرست: <b>'+money(sum(list.map(r=>r.total)))+'</b> در '+fmt(list.length)+' سند</div>';
 }
-function submitReturn(type,id){
- const src=type==='sale'?db.sales.find(x=>x.id===id):db.purchases.find(x=>x.id===id);
- if(!src)return;
- const items=[];let total=0,bad='';
- $$('#modalBody .rt-qty').forEach(inp=>{
-  const q=Math.max(0,Math.floor(+toEn(inp.value)||0));
-  const pid=inp.dataset.pid,price=+inp.dataset.price,cost=+inp.dataset.cost||0;
-  const srcIt=src.items.find(i=>i.pid===pid);
-  const orig=sum(src.items.filter(i=>i.pid===pid).map(i=>i.qty));
-  const done=returnedQty(type,id,pid);
-  if(q>orig-done){bad=srcIt?srcIt.name:'کالا';return}
-  if(q>0&&srcIt){items.push({pid:pid,name:srcIt.name,qty:q,price:price,cost:cost});total+=q*price}
+function returnNewModal(type){
+ if(!db.products.length){toast('اول از بخش «کالاها» کالا ثبت کنید','err');showView('products');return}
+ openModal('<h3 class="mtitle">↩ ثبت '+(type==='sale'?'برگشت فروش':'برگشت خرید')+' — سند مستقل</h3><form id="frm-return2" data-type="'+type+'">'
+ +'<label>طرف حساب ('+(type==='sale'?'مشتری':'تأمین‌کننده')+')</label><input id="rt2-party" list="parties-list" placeholder="مثلاً آقای رضایی" required>'+partiesDatalist()
+ +jdateInput('rt2-date',today(),'تاریخ برگشت')
+ +'<label>اقلام برگشتی</label><div id="rt2-rows"></div>'
+ +'<div style="margin-top:8px"><button type="button" class="btn sm" data-act="add-rt-item">＋ افزودن کالا</button></div>'
+ +'<label>شمارهٔ فاکتور مرجع (اختیاری)</label><input id="rt2-ref" inputmode="numeric" placeholder="مثلاً ۱۰۲۳">'
+ +'<label>یادداشت (اختیاری)</label><input id="rt2-note" placeholder="مثلاً مرجوعی به علت خرابی">'
+ +'<div class="factions"><button type="button" class="btn" data-act="close-modal">انصراف</button><button class="btn primary">ثبت سند برگشت</button></div></form>');
+ addRtItemRow(type);
+}
+function addRtItemRow(type){
+ const opts=db.products.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
+ const d=document.createElement('div');
+ d.className='rti-row';
+ d.innerHTML='<select class="rti-pid">'+opts+'</select>'
+ +'<input type="number" class="rti-qty" min="0" placeholder="تعداد">'
+ +'<input type="number" class="rti-price" min="0" placeholder="قیمت واحد">'
+ +'<button type="button" class="ibtn" data-act="del-rt-item" title="حذف سطر">🗑</button>';
+ $('#rt2-rows').appendChild(d);
+ d.querySelector('.rti-pid').addEventListener('change',function(){
+  const p=db.products.find(x=>x.id===this.value);
+  const pi=d.querySelector('.rti-price');
+  if(p&&!pi.value)pi.value=type==='sale'?p.sell:p.buy;
  });
- if(bad)return toast('تعداد برگشت «'+bad+'» بیشتر از باقیماندهٔ فاکتور است','err');
- if(!items.length)return toast('حداقل تعداد برگشت یک کالا را وارد کنید','err');
- const date=$('#rt-date').dataset.iso||today();
- (db.returns=db.returns||[]).push({id:uid(),type:type,refId:id,refNo:src.no,date:date,party:(type==='sale'?src.customer:src.supplier)||'',items:items,total:total});
- items.forEach(it=>{const pr=db.products.find(p=>p.id===it.pid);if(pr)pr.stock+=type==='sale'?it.qty:-it.qty});
+}
+function submitReturn2(type){
+ const party=$('#rt2-party').value.trim();
+ if(!party)return toast('نام طرف حساب را وارد کنید','err');
+ const items=[];
+ $$('#rt2-rows .rti-row').forEach(rw=>{
+  const pid=rw.querySelector('.rti-pid').value;
+  const q=Math.max(0,Math.floor(+toEn(rw.querySelector('.rti-qty').value)||0));
+  const pr=Math.max(0,+toEn(rw.querySelector('.rti-price').value)||0);
+  if(!pid||!q||!pr)return;
+  const p=db.products.find(x=>x.id===pid);
+  items.push({pid:pid,name:p?p.name:'کالا',qty:q,price:pr,cost:p?(p.buy||0):0});
+ });
+ if(!items.length)return toast('حداقل یک کالا با تعداد و قیمت درست وارد کنید','err');
+ const rec={id:uid(),type:type,no:type==='sale'?++db.settings.retSaleSeq:++db.settings.retPurSeq,date:$('#rt2-date').dataset.iso||today(),party:party,items:items,total:sum(items.map(it=>it.price*it.qty)),refNo:toEn($('#rt2-ref').value.trim()),note:$('#rt2-note').value.trim()};
+ (db.returns=db.returns||[]).push(rec);
+ items.forEach(it=>{const p=db.products.find(x=>x.id===it.pid);if(p)p.stock+=type==='sale'?it.qty:-it.qty});
  save();closeModal();renderAll();
- toast((type==='sale'?'برگشت فروش':'برگشت خرید')+' به مبلغ '+money(total)+' ثبت شد ✅');
+ toast('سند '+retNoStr(rec)+' به مبلغ '+money(rec.total)+' ثبت شد ✅ — در معین '+party+' منظور شد');
+}
+function openReturnInvoice(r){
+ invoiceRef={type:r.type==='sale'?'ret-sale':'ret-pur',id:r.id};
+ invBack=r.type==='sale'?'retsales':'retpurchases';
+ showView('invoice');
 }
 /* ---------- امور بانکی ---------- */
 const BTX_LABEL={in:'واریز',out:'برداشت',fee:'کارمزد',interest:'سود و بهره',transfer:'انتقال بین حساب‌ها','to-cash':'انتقال به صندوق','from-cash':'انتقال از صندوق'};
@@ -2245,8 +2342,14 @@ document.addEventListener('click',e=>{
   'open-recon':()=>reconModal(),
   'recon-settle':()=>settleModal(t.dataset.id,t.dataset.date,'راس‌گیری با بانک'),
   'open-openings':()=>openingsModal(),
- 'return-sale':()=>returnModal('sale',t.dataset.id),
- 'return-purchase':()=>returnModal('purchase',t.dataset.id),
+ 'open-return':()=>returnNewModal(t.dataset.type),
+ 'add-rt-item':()=>addRtItemRow($('#frm-return2')?$('#frm-return2').dataset.type:'sale'),
+ 'del-rt-item':()=>{const rw=t.closest('.rti-row');if(rw)rw.remove()},
+ 'invoice-ret':()=>{const r=(db.returns||[]).find(x=>x.id===t.dataset.id);if(r)openReturnInvoice(r)},
+ 'del-return':()=>{const r=(db.returns||[]).find(x=>x.id===t.dataset.id);if(!r)return;
+  ask('سند برگشت '+retNoStr(r)+' حذف شود؟ (موجودی کالاها اصلاح می‌شود)',()=>{
+   r.items.forEach(it=>{const p=db.products.find(x=>x.id===it.pid);if(p)p.stock+=r.type==='sale'?-it.qty:it.qty});
+   db.returns=db.returns.filter(x=>x.id!==r.id);renderAll();toast('سند برگشت حذف شد')})},
  'open-bank':()=>bankModal(t.dataset.id),
  'bank-tx':()=>bankTxModal(t.dataset.kind),
  'del-bank':()=>{const b=db.banks.find(x=>x.id===t.dataset.id);if(!b)return;
@@ -2257,7 +2360,7 @@ document.addEventListener('click',e=>{
   'invoice-purchase':()=>openInvoice('purchase',t.dataset.id),
   'nav-back-invoice':()=>showView(invBack,{fromBack:true}),
   'print-invoice':()=>printInvoice(),
-  'pdf-invoice':()=>{printInvoice(1);const rr=invoiceRef&&invoiceData(invoiceRef.type,invoiceRef.id);pdfExport('فاکتور-'+(invoiceRef.type==='sale'?'فروش':'خرید')+(rr?'-'+rr.noStr:''))},
+  'pdf-invoice':()=>{printInvoice(1);const rr=invoiceRef&&invoiceData(invoiceRef.type,invoiceRef.id);pdfExport((invoiceRef.type==='ret-sale'?'برگشت-فروش':invoiceRef.type==='ret-pur'?'برگشت-خرید':'فاکتور-'+(invoiceRef.type==='sale'?'فروش':'خرید'))+(rr?'-'+rr.noStr:''))},
   'print-cheques':()=>printCheques(),
   'pdf-cheques':()=>{printCheques(1);pdfExport('دفتر-چک')},
   'print-parties':()=>printParties($('#parties-print-mode')?$('#parties-print-mode').value:'both'),
@@ -2317,6 +2420,7 @@ document.addEventListener('change',e=>{
  }
  if(el.id==='salesFilter'){salesFilter=el.value;renderSales()}
  else if(el.id==='bankFilterSel'){bankFilter=el.value;renderBanks()}
+ else if(el.id==='paperSel'){db.settings.paper=el.value;applyPrefs();save();toast('اندازهٔ کاغذ چاپ: '+el.value)}
  else if(el.id==='purFilter'){purFilter=el.value;renderPurchases()}
  else if(el.id==='expFilter'){expFilter=el.value;renderExpenses()}
  else if(el.id==='partiesFilter'){partiesFilter=el.value;renderPartyRows()}
@@ -2342,7 +2446,7 @@ document.addEventListener('submit',e=>{
  else if(f.id==='frm-settle')submitSettle();
  else if(f.id==='frm-recon')submitRecon();
  else if(f.id==='frm-openings')submitOpenings();
- else if(f.id==='frm-return')submitReturn(f.dataset.type,f.dataset.id);
+ else if(f.id==='frm-return2')submitReturn2(f.dataset.type);
  else if(f.id==='frm-bank')submitBank();
  else if(f.id==='frm-banktx')submitBankTx();
  else if(f.id==='frm-settings'){
