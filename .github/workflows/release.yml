@@ -44,9 +44,16 @@ jobs:
             echo "keystore از مخزن استفاده می‌شود (fallback)"
           fi
 
+      - name: تعیین شمارهٔ نسخه از APP_VER (تک منبع حقیقت نسخهٔ نمایشی)
+        run: |
+          V=$(grep -o "APP_VER='[0-9.]*'" index.html | head -1 | sed "s/APP_VER='//;s/'//")
+          if [ -z "$V" ]; then echo "APP_VER در index.html پیدا نشد"; exit 1; fi
+          echo "APP_V=$V" >> "$GITHUB_ENV"
+          echo "نسخهٔ نمایشی: $V — versionCode: ${{ github.run_number }}"
+
       - name: ساخت بستهٔ وب (PWA)
         run: |
-          V="1.0.${{ github.run_number }}"
+          V="${{ env.APP_V }}"
           mkdir -p "hesabdar-${V}-web/icons"
           cp index.html manifest.webmanifest sw.js "hesabdar-${V}-web/"
           cp icons/*.png "hesabdar-${V}-web/icons/"
@@ -60,7 +67,7 @@ jobs:
         working-directory: android
         env:
           VERSION_CODE: ${{ github.run_number }}
-          VERSION_NAME: 1.0.${{ github.run_number }}
+          VERSION_NAME: ${{ env.APP_V }}
           KEYSTORE_PATH: ${{ env.KEYSTORE_PATH }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -71,7 +78,7 @@ jobs:
 
       - name: نام‌گذاری فایل‌های خروجی
         run: |
-          V="1.0.${{ github.run_number }}"
+          V="${{ env.APP_V }}"
           cp android/app/build/outputs/apk/release/app-release.apk "hesabdar-${V}-release.apk"
           cp android/app/build/outputs/bundle/release/app-release.aab "hesabdar-${V}-release.aab"
           ls -la hesabdar-*
@@ -79,22 +86,22 @@ jobs:
       - name: ایجاد Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: "نسخهٔ 1.0.${{ github.run_number }} (build #${{ github.run_number }})"
+          tag_name: v${{ env.APP_V }}
+          name: "نسخهٔ ${{ env.APP_V }} (build #${{ github.run_number }})"
           body: |
             ## انتشار خودکار از کامیت `${{ github.sha }}`
 
             | فایل | توضیح |
             | --- | --- |
-            | `hesabdar-1.0.${{ github.run_number }}-release.apk` | نصب مستقیم روی اندروید (امضاشده) |
-            | `hesabdar-1.0.${{ github.run_number }}-release.aab` | برای آپلود در گوگل‌پلی |
-            | `hesabdar-1.0.${{ github.run_number }}-web.zip` | نسخهٔ وب PWA (استفادهٔ آفلاین در مرورگر) |
+            | `hesabdar-${{ env.APP_V }}-release.apk` | نصب مستقیم روی اندروید (امضاشده) |
+            | `hesabdar-${{ env.APP_V }}-release.aab` | برای آپلود در گوگل‌پلی |
+            | `hesabdar-${{ env.APP_V }}-web.zip` | نسخهٔ وب PWA (استفادهٔ آفلاین در مرورگر) |
 
-            نسخه: **1.0.${{ github.run_number }}** — versionCode: ${{ github.run_number }}
+            نسخه: **${{ env.APP_V }}** — versionCode: ${{ github.run_number }}
           files: |
-            hesabdar-1.0.${{ github.run_number }}-release.apk
-            hesabdar-1.0.${{ github.run_number }}-release.aab
-            hesabdar-1.0.${{ github.run_number }}-web.zip
+            hesabdar-${{ env.APP_V }}-release.apk
+            hesabdar-${{ env.APP_V }}-release.aab
+            hesabdar-${{ env.APP_V }}-web.zip
           make_latest: true
 
       - name: انتشار عمومی برای به‌روزرسانی درون‌برنامه‌ای (hesab-releases)
@@ -102,7 +109,7 @@ jobs:
           RPAT: ${{ secrets.RELEASE_PAT }}
           GH_TOKEN: ${{ secrets.RELEASE_PAT }}
         run: |
-          V="1.0.${{ github.run_number }}"
+          V="${{ env.APP_V }}"
           if [ -z "$RPAT" ]; then echo "RELEASE_PAT تنظیم نشده — انتشار عمومی رد شد"; exit 0; fi
           mkdir -p dl
           cp "hesabdar-${V}-release.apk" dl/hesabdar-release.apk
