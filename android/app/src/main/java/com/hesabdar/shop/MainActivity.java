@@ -296,7 +296,7 @@ public class MainActivity extends Activity {
     static String failReasonFa(int r) {
         if (r == DownloadManager.ERROR_INSUFFICIENT_SPACE) return "فضای حافظهٔ دستگاه کم است";
         if (r == DownloadManager.ERROR_HTTP_DATA_ERROR) return "ارتباط با سرور قطع شد";
-        if (r == DownloadManager.ERROR_UNRECOVERABLE_HTTP_ERROR) return "خطای سرور (گیت‌هاب)";
+        if (r == DownloadManager.ERROR_UNHANDLED_HTTP_CODE) return "خطای سرور (گیت‌هاب)";
         if (r == DownloadManager.ERROR_DEVICE_NOT_FOUND) return "حافظهٔ دستگاه در دسترس نیست";
         if (r == DownloadManager.ERROR_FILE_ALREADY_EXISTS) return "فایلی با همین نام وجود دارد";
         if (r == DownloadManager.ERROR_UNKNOWN) return "دلیل نامشخص";
