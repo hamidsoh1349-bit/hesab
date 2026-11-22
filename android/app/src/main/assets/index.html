@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧾</text></svg>">
 <link href="https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/Vazirmatn-font-face.css" rel="stylesheet">
 <style>
-:root{--pri:#0e9f6e;--pri-d:#057a55;--bg:#f2f5f7;--card:#fff;--line:#e5eaf0;--tx:#17202a;--mut:#64748b;--red:#dc2626;--amb:#d97706;--side:#111a2c}
+:root{--pri:#0e9f6e;--pri-d:#057a55;--bg:#0f3c92;--card:rgba(11,27,58,.82);--line:rgba(140,180,255,.16);--tx:#e9eefb;--mut:#9db0d0;--red:#dc2626;--amb:#d97706;--side:#111a2c}
 *{box-sizing:border-box;margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;max-width:100vw;overflow-x:hidden}
 body{font-family:'Vazirmatn',Vazirmatn,Tahoma,'Segoe UI',sans-serif;background:var(--bg);color:var(--tx);line-height:1.8;font-size:16px}
@@ -192,66 +192,94 @@ svg text{font-family:inherit}
  .frow3{grid-template-columns:1fr 1fr}
  .frow3 .self-end{grid-column:span 2}
 }
-/* ═══════════ تم گرافیکی — بوم رنگی گرادیانی + کارت‌های شناور ═══════════ */
-/* بوم پس‌زمینهٔ همهٔ صفحات: هاله‌های رنگی نرم (آبی/سبز/بنفش/کهربایی) روی پایهٔ روشن */
+/* ═══════════ تم آبی فناوری — بوم مدارِ درخشان + کاشی‌های قرمز براق ═══════════ */
+/* پس‌زمینهٔ همهٔ صفحات: گرادیان آبی + هالهٔ بنفش پایین + نقش مدار SVG (ثابت در اسکرول) */
 body{
  background:
-  radial-gradient(1100px 540px at 88% -120px, rgba(59,130,246,.17) 0%, rgba(59,130,246,0) 60%),
-  radial-gradient(950px 500px at -80px 18%, rgba(16,185,129,.15) 0%, rgba(16,185,129,0) 55%),
-  radial-gradient(900px 520px at 100% 62%, rgba(168,85,247,.10) 0%, rgba(168,85,247,0) 55%),
-  radial-gradient(1000px 560px at 42% 118%, rgba(245,158,11,.13) 0%, rgba(245,158,11,0) 55%),
-  linear-gradient(180deg,#edf2f9 0%,#e8eef7 45%,#eef1f8 100%);
+  radial-gradient(620px 480px at 6% 96%, rgba(88,62,210,.38) 0%, rgba(88,62,210,0) 65%),
+  radial-gradient(700px 420px at 96% 88%, rgba(30,120,255,.22) 0%, rgba(30,120,255,0) 60%),
+  url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20800%201150%27%20preserveAspectRatio%3D%27xMidYMax%20slice%27%3E%3Cdefs%3E%3Cfilter%20id%3D%27gl%27%20x%3D%27-40%25%27%20y%3D%27-40%25%27%20width%3D%27180%25%27%20height%3D%27180%25%27%3E%3CfeGaussianBlur%20stdDeviation%3D%275%27%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%233f7fe0%27%20stroke-opacity%3D%27.38%27%20stroke-width%3D%272%27%3E%3Cpath%20d%3D%27M0%20830%20H70%20V760%20H520%20V660%20H800%27%2F%3E%3Cpath%20d%3D%27M90%20760%20V940%20H520%20V860%20H800%27%2F%3E%3Cpath%20d%3D%27M250%20860%20V1080%20H520%20V1010%20H800%27%2F%3E%3Cpath%20d%3D%27M0%201010%20H90%20V1080%20H340%27%2F%3E%3Cpath%20d%3D%27M520%20510%20H800%27%2F%3E%3Cpath%20d%3D%27M590%20510%20V660%27%2F%3E%3Cpath%20d%3D%27M175%20672%20V760%27%2F%3E%3Cpath%20d%3D%27M315%20867%20V940%27%2F%3E%3Cpath%20d%3D%27M405%201058%20V1080%27%2F%3E%3Cpath%20d%3D%27M745%201070%20V1010%27%2F%3E%3Cpath%20d%3D%27M655%201010%20H800%20V1150%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%237db4ff%27%20stroke-opacity%3D%27.55%27%20stroke-width%3D%273%27%20filter%3D%27url%28%23gl%29%27%3E%3Cpath%20d%3D%27M0%20760%20H520%27%2F%3E%3Cpath%20d%3D%27M520%20660%20H800%27%2F%3E%3Cpath%20d%3D%27M250%201080%20H520%27%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%27%232f66c9%27%20fill-opacity%3D%27.85%27%20stroke%3D%27%239cc6ff%27%20stroke-opacity%3D%27.5%27%20stroke-width%3D%272%27%3E%3Ccircle%20cx%3D%27175%27%20cy%3D%27650%27%20r%3D%2721%27%2F%3E%3Ccircle%20cx%3D%27315%27%20cy%3D%27845%27%20r%3D%2721%27%2F%3E%3Ccircle%20cx%3D%27405%27%20cy%3D%271080%27%20r%3D%2718%27%2F%3E%3Ccircle%20cx%3D%27745%27%20cy%3D%271052%27%20r%3D%2717%27%2F%3E%3Ccircle%20cx%3D%27655%27%20cy%3D%271140%27%20r%3D%2715%27%2F%3E%3Ccircle%20cx%3D%27860%27%20cy%3D%271180%27%20r%3D%2720%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") no-repeat center bottom / cover,
+  linear-gradient(180deg,#1b78d8 0%,#1256b4 36%,#0f3c92 66%,#152c66 100%);
+ background-attachment:fixed,fixed,fixed,fixed;
 }
-/* پنل‌ها، کارت‌ها و جدول‌ها: سفید شناور روی بوم رنگی با سایهٔ چندلایه */
-.panel{background:linear-gradient(180deg,#ffffff 0%,#fbfdff 100%);border-radius:16px;border-color:#f0f4fa}
-.panel,.card,.table-wrap{box-shadow:0 1px 2px rgba(15,23,42,.04),0 14px 34px -16px rgba(30,64,175,.20),0 2px 8px -2px rgba(15,23,42,.05)}
-.card{border-radius:16px;transition:transform .15s,box-shadow .15s}
-.card:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(15,23,42,.06),0 18px 38px -16px rgba(30,64,175,.26)}
-.table-wrap{border-radius:16px;border-color:#f0f4fa}
+/* پنل‌ها، کارت‌ها و جدول‌ها: شیشهٔ تیرهٔ نیمه‌شفاف روی بوم */
+.panel,.card,.table-wrap{background:rgba(11,27,58,.82);border:1px solid rgba(140,180,255,.18);box-shadow:0 14px 36px -14px rgba(0,10,40,.6),inset 0 1px 0 rgba(160,200,255,.08);border-radius:16px}
+.panel{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.card{transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 18px 44px -14px rgba(0,10,40,.7),inset 0 1px 0 rgba(160,200,255,.12)}
 /* نشانگر گرادیانی کنار عنوان هر پنل */
 .panel h3{position:relative;padding-inline-start:13px}
-.panel h3::before{content:'';position:absolute;inset-inline-start:0;top:5px;bottom:5px;width:4px;border-radius:4px;background:linear-gradient(180deg,var(--pri) 0%,#3b82f6 100%)}
-/* نوار بالای صفحه: شیشه‌ای چسبان با بلور */
-.topbar{position:sticky;top:8px;z-index:40;padding:9px 14px;border-radius:14px;background:rgba(255,255,255,.78);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.9);box-shadow:0 2px 14px rgba(15,23,42,.07)}
-.topbar .date{background:rgba(255,255,255,.9)}
-/* جدول‌ها: سرستون گرادیانی، سطر یک‌درمیان و هایلایت شناور */
-.tbl th{background:linear-gradient(180deg,#f2f6fb 0%,#e9eef6 100%);font-weight:700;color:#475569}
-.tbl tbody tr:nth-child(even) td{background:rgba(241,245,249,.55)}
-.tbl tbody tr{transition:background .12s}
-.tbl tbody tr:hover td{background:#e8f2ff}
-/* دکمه‌ها: سایهٔ نرم و برجستگی در هاور؛ دکمهٔ اصلی گرادیانی */
-.btn{background:rgba(255,255,255,.92);box-shadow:0 1px 3px rgba(15,23,42,.07);transition:.15s}
-.btn:hover{background:#fff;transform:translateY(-1px);box-shadow:0 3px 10px rgba(15,23,42,.12)}
-.btn.primary{background:linear-gradient(135deg,#10b981 0%,#059669 100%);border-color:transparent;box-shadow:0 4px 14px rgba(16,185,129,.32)}
-.btn.primary:hover{background:linear-gradient(135deg,#34d399 0%,#10b981 100%);box-shadow:0 6px 18px rgba(16,185,129,.42)}
-/* ورودی‌ها: ته‌رنگ ملایم + هالهٔ سبز در فوکوس */
-select,input[type=text],input[type=date],input[type=number],input[type=tel],textarea{background:#fbfdff}
-select:focus,input:focus,textarea:focus{border-color:var(--pri);box-shadow:0 0 0 3px rgba(16,185,129,.14)}
-/* نوار کناری: گرادیان عمیق با هاله‌های رنگی و آیتم فعال درخشان */
-#sidebar{background:linear-gradient(180deg,#0b1220 0%,#101d33 55%,#0d2a3f 100%)}
-#sidebar::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(420px 300px at 110% -40px,rgba(16,185,129,.18) 0,transparent 60%),radial-gradient(380px 260px at -40% 105%,rgba(59,130,246,.15) 0,transparent 60%)}
+.panel h3::before{content:'';position:absolute;inset-inline-start:0;top:5px;bottom:5px;width:4px;border-radius:4px;background:linear-gradient(180deg,#e05038 0%,#22d3ee 100%)}
+/* چیپ آیکن کارت‌های آمار */
+.card .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(56,132,255,.16);box-shadow:inset 0 0 0 1px rgba(140,180,255,.25)}
+/* نوار بالای صفحه: شیشهٔ تیرهٔ چسبان */
+.topbar{position:sticky;top:8px;z-index:40;padding:9px 14px;border-radius:14px;background:rgba(9,20,44,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(140,180,255,.2);box-shadow:0 4px 18px rgba(0,8,30,.45)}
+.topbar h1{color:#f2f6ff}
+.topbar .date{background:rgba(20,40,80,.7);border-color:rgba(140,180,255,.25);color:#bcd2f5}
+#hamburger{background:rgba(20,40,80,.75);border-color:rgba(140,180,255,.25);color:#dfeaff}
+.backbtn{background:rgba(20,40,80,.75);border-color:rgba(140,180,255,.25);color:#dfeaff}
+/* بنر خانه: شیشهٔ تیره با هالهٔ آبی */
+.hero{background:linear-gradient(135deg,rgba(8,18,44,.9) 0%,rgba(12,34,84,.86) 45%,rgba(8,52,104,.82) 100%);border:1px solid rgba(120,180,255,.25);box-shadow:0 16px 44px -14px rgba(0,8,30,.6),inset 0 0 70px rgba(40,110,255,.14)}
+.hero::after{content:'';position:absolute;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(120,190,255,.2) 0,transparent 70%);top:-80px;inset-inline-start:-60px;pointer-events:none}
+/* نوار کناری: هماهنگ با بوم آبی */
+#sidebar{background:linear-gradient(180deg,rgba(6,14,32,.96) 0%,rgba(10,22,48,.94) 55%,rgba(8,26,58,.94) 100%)}
+#sidebar::before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(420px 300px at 110% -40px,rgba(16,185,129,.16) 0,transparent 60%),radial-gradient(380px 260px at -40% 105%,rgba(59,130,246,.2) 0,transparent 60%)}
 .brand,nav,.sidefoot{position:relative}
 nav button.active{background:linear-gradient(90deg,#10b981,#0d9488);box-shadow:0 4px 14px rgba(16,185,129,.35)}
 .brand .logo{background:linear-gradient(135deg,#34d399,#0ea5e9);box-shadow:0 4px 12px rgba(52,211,153,.4)}
-/* کاشی‌های خانه: عمق سایهٔ بیشتر */
-.tile{box-shadow:0 6px 18px -6px rgba(15,23,42,.38)}
-.tile:hover{box-shadow:0 12px 26px -8px rgba(15,23,42,.5);transform:translateY(-4px) scale(1.02)}
-/* بنر خوش‌آمد: گرادیان پررنگ‌تر با هالهٔ شناور */
-.hero{background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 38%,#0e7490 68%,#059669 100%)}
-.hero::after{content:'';position:absolute;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.17) 0,transparent 70%);top:-80px;inset-inline-start:-60px;pointer-events:none}
-/* کارت آمار: چیپ رنگی دور آیکن */
-.card .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#e0f2fe 0%,#dcfce7 100%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.85)}
-/* پنجره‌ها: پس‌زمینهٔ مات‌شده و سایهٔ عمیق */
-#overlay{background:rgba(15,23,42,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
-.modal{border-radius:18px;border:1px solid rgba(255,255,255,.9);box-shadow:0 24px 70px rgba(2,6,23,.4)}
-.mtitle{font-weight:800}
-.segopt.on{background:linear-gradient(135deg,#10b981,#059669)}
-/* اسکرول‌بار نازک و گرد */
+/* کاشی‌های منو: قرمز لاکی براق با لبهٔ برجسته و هاله — مطابق نمونهٔ کاربر */
+.tile{
+ background:linear-gradient(180deg,#8e2a1e 0%,#6d1c13 46%,#531109 100%);
+ border:1px solid #300d07;border-radius:10px;
+ box-shadow:inset 0 2px 0 rgba(255,200,180,.4),inset 2px 0 0 rgba(255,200,180,.16),inset -2px -2px 0 rgba(0,0,0,.5),0 0 0 1px rgba(210,255,210,.25),0 0 20px rgba(140,255,150,.16),0 12px 24px -8px rgba(0,5,20,.6);
+ transition:transform .15s,box-shadow .15s}
+.tile:hover{transform:translateY(-3px);box-shadow:inset 0 2px 0 rgba(255,210,190,.5),inset -2px -2px 0 rgba(0,0,0,.5),0 0 0 1px rgba(225,255,225,.4),0 0 26px rgba(160,255,170,.3),0 16px 30px -8px rgba(0,5,20,.7)}
+.tile-ic{font-size:28px;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+/* جدول‌ها: سرستون تیره، سطر یک‌درمیان و هایلایت */
+.tbl th{background:rgba(10,24,52,.85);color:#a9c0e8;font-weight:700;border-bottom:1px solid rgba(140,180,255,.2)}
+.tbl td{border-bottom:1px solid rgba(140,180,255,.1)}
+.tbl tbody tr:nth-child(even) td{background:rgba(20,44,88,.35)}
+.tbl tbody tr{transition:background .12s}
+.tbl tbody tr:hover td{background:rgba(30,64,140,.4)}
+/* دکمه‌ها */
+.btn{background:rgba(18,38,76,.85);border-color:rgba(140,180,255,.28);color:#e7eeff;box-shadow:0 1px 3px rgba(0,5,20,.4);transition:.15s}
+.btn:hover{background:rgba(28,56,110,.95);transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,5,20,.5)}
+.btn.primary{background:linear-gradient(180deg,#2fae62 0%,#1d8f4d 100%);border-color:#0f5c31;color:#fff;font-weight:700;box-shadow:0 4px 14px rgba(24,160,90,.4),inset 0 1px 0 rgba(255,255,255,.25)}
+.btn.primary:hover{background:linear-gradient(180deg,#3fc977 0%,#22a35a 100%);box-shadow:0 6px 18px rgba(24,160,90,.5)}
+.btn.danger{background:rgba(60,18,18,.6);color:#ff9d9d;border-color:rgba(220,90,90,.4)}
+.btn.danger:hover{background:rgba(90,26,26,.7)}
+/* ورودی‌ها: تیره با متن روشن و هالهٔ آبی در فوکوس */
+select,input[type=text],input[type=date],input[type=number],input[type=tel],input:not([type]),textarea{background:rgba(8,20,44,.75);border-color:rgba(140,180,255,.26);color:#eef3ff}
+select:focus,input:focus,textarea:focus{border-color:#38bdf8;box-shadow:0 0 0 3px rgba(56,189,248,.2)}
+input::placeholder{color:#7e93b8}
+.ibtn:hover{background:rgba(30,64,140,.5)}
+.tx{border-bottom-color:rgba(140,180,255,.12)}
+/* پنجره‌ها و تقویم */
+#overlay{background:rgba(4,10,26,.6);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.modal{background:rgba(12,26,56,.96);border:1px solid rgba(140,180,255,.24);border-radius:18px;box-shadow:0 26px 80px rgba(0,4,16,.65)}
+#jal-pop{background:rgba(12,26,56,.97);border-color:rgba(140,180,255,.24);box-shadow:0 14px 36px rgba(0,4,16,.6)}
+.jal-head button{background:rgba(24,48,94,.8);border-color:rgba(140,180,255,.25);color:#dfeaff}
+.jal-grid .day:hover{background:rgba(30,64,140,.5)}
+.jal-foot button{background:rgba(24,48,94,.8);color:#dfeaff}
+/* اجزای متفرقهٔ هماهنگ با تم تیره */
+.info{background:rgba(90,64,10,.4);border-color:rgba(245,190,80,.35);color:#ffe9b8}
+.instguide{background:rgba(12,30,62,.7);border-color:rgba(140,180,255,.2)}
+.instguide>summary{color:#9fc6ff}
+.instbody b{color:#eef3ff}
+.dlbar{background:rgba(20,44,88,.7)}
+.segopt.on{background:linear-gradient(180deg,#2fae62,#1d8f4d)}
+.profit{color:#4ade80}
+.plus{color:#4ade80}
+.minus{color:#fb7185}
+.empty{color:#8fa5c8}
+#toast{border:1px solid rgba(140,180,255,.3);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.danger-zone{border-color:rgba(220,90,90,.45)}
+/* اسکرول‌بار تیره */
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:#c3cfdd;border-radius:9px;border:2px solid transparent;background-clip:content-box}
-::-webkit-scrollbar-thumb:hover{background:#9fb0c3;background-clip:content-box}
-nav::-webkit-scrollbar-thumb{background:#27374f;background-clip:content-box}
+::-webkit-scrollbar-thumb{background:rgba(120,160,230,.35);border-radius:9px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(140,180,255,.55);background-clip:content-box}
+nav::-webkit-scrollbar-thumb{background:rgba(120,160,230,.4);background-clip:content-box}
 /* ---------- چاپ ---------- */
 #printArea{display:none;padding:14px 6px;color:#000}
 #printArea.pfs-s{font-size:11px}
@@ -836,7 +864,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.0.19';
+const APP_VER='1.0.20';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -1190,7 +1218,7 @@ function svgBars(labels,series){
  const max=Math.max(1,...series.flatMap(s=>s.vals))*1.15;
  const base=H-pb;
  let g='';
- [0.25,0.5,0.75,1].forEach(f=>{const y=(base-f*(base-pt)).toFixed(1);g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#eef2f7"/>'});
+ [0.25,0.5,0.75,1].forEach(f=>{const y=(base-f*(base-pt)).toFixed(1);g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="rgba(148,180,255,.15)"/>'});
  const bars=labels.map((lb,i)=>{
   let b='';
   series.forEach((s,si)=>{
@@ -1199,10 +1227,10 @@ function svgBars(labels,series){
    b+='<rect x="'+x+'" y="'+(base-Math.max(h,1)).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(h,1).toFixed(1)+'" rx="4" fill="'+s.color+'"><title>'+lb+' — '+s.name+': '+fmt(s.vals[i])+'</title></rect>';
   });
   const cx=(pl+i*gw+gw/2).toFixed(1);
-  return b+'<text x="'+cx+'" y="'+(H-14)+'" text-anchor="middle" font-size="11.5" fill="#64748b">'+lb+'</text>';
+  return b+'<text x="'+cx+'" y="'+(H-14)+'" text-anchor="middle" font-size="11.5" fill="#9fb2d4">'+lb+'</text>';
  }).join('');
  const legend=series.map(s=>'<span class="lg"><i style="background:'+s.color+'"></i>'+s.name+'</span>').join('');
- return '<div class="legend">'+legend+'</div><svg viewBox="0 0 '+W+' '+H+'" role="img">'+g+bars+'<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+base+'" y2="'+base+'" stroke="#cbd5e1"/></svg>';
+ return '<div class="legend">'+legend+'</div><svg viewBox="0 0 '+W+' '+H+'" role="img">'+g+bars+'<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+base+'" y2="'+base+'" stroke="rgba(148,180,255,.4)"/></svg>';
 }
 
 /* ---------- نمایش‌ها ---------- */
@@ -1261,7 +1289,7 @@ const MENU_TILES=[
  ['settings','⚙️','تنظیمات','فروشگاه، چاپ، پشتیبان‌گیری','#94a3b8','#64748b']];
 function renderDashboard(){
  const el=$('#view-dashboard');
- const tiles=MENU_TILES.map(t=>'<button class="tile" data-act="nav" data-view="'+t[0]+'" style="background:linear-gradient(135deg,'+t[4]+','+t[5]+')"><span class="tile-ic">'+t[1]+'</span><b>'+t[2]+'</b><small>'+t[3]+'</small></button>').join('');
+ const tiles=MENU_TILES.map(t=>'<button class="tile" data-act="nav" data-view="'+t[0]+'"><span class="tile-ic">'+t[1]+'</span><b>'+t[2]+'</b><small>'+t[3]+'</small></button>').join('');
  el.innerHTML='<div class="hero">'
   +'<div class="hero-badge">🧾 سامانهٔ حسابداری فروشگاهی</div>'
   +'<h2>'+esc(db.settings.shopName)+'</h2>'
