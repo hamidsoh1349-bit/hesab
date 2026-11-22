@@ -27,6 +27,9 @@ import java.net.URL;
 
 public class MainActivity extends Activity {
     private WebView wv;
+    /* نشانی نسخهٔ جدید در حالت انتظار: اگر کاربر برای «اجازهٔ نصب» به تنظیمات رفت،
+       با برگشتن به برنامه دانلود به‌صورت خودکار ادامه می‌یابد و لازم نیست دوباره دکمه را بزند */
+    private String pendingInstallUrl;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -132,7 +135,7 @@ public class MainActivity extends Activity {
 
         /* به‌روزرسانی برنامه: دانلود APK نسخهٔ جدید از مخزن با DownloadManager
            و باز کردن صفحهٔ نصب اندروید. اگر اجازهٔ نصب داده نشده باشد، ابتدا
-           تنظیمات «نصب برنامه‌های ناشناس» باز می‌شود */
+           تنظیمات «نصب برنامه‌های ناشناس» باز می‌شود و با برگشتن، دانلود خودکار ادامه می‌یابد */
         @JavascriptInterface
         public void installUpdate(String url) {
             runOnUiThread(new Runnable() {
@@ -141,55 +144,21 @@ public class MainActivity extends Activity {
                     try {
                         if (android.os.Build.VERSION.SDK_INT >= 26 &&
                                 !getPackageManager().canRequestPackageInstalls()) {
+                            pendingInstallUrl = url;
                             try {
                                 Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                                         Uri.parse("package:" + getPackageName()));
                                 startActivity(s);
                                 Toast.makeText(MainActivity.this,
-                                        "اول «اجازهٔ نصب برنامه‌های ناشناس» را برای این برنامه فعال کنید و دوباره دکمهٔ به‌روزرسانی را بزنید",
+                                        "در پنجرهٔ بازشده اجازهٔ نصب را بدهید و برگردید؛ دانلود خودکار ادامه می‌یابد ✅",
                                         Toast.LENGTH_LONG).show();
                             } catch (Exception e2) {
                                 Toast.makeText(MainActivity.this, "اجازهٔ نصب برنامه فعال نیست", Toast.LENGTH_LONG).show();
                             }
                             return;
                         }
-                        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-                        DownloadManager.Request rq = new DownloadManager.Request(Uri.parse(url));
-                        rq.setTitle("hesabdar-update.apk");
-                        rq.setMimeType("application/vnd.android.package-archive");
-                        rq.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                        rq.setDestinationInExternalFilesDir(MainActivity.this,
-                                Environment.DIRECTORY_DOWNLOADS, "hesabdar-update.apk");
-                        final long id = dm.enqueue(rq);
-                        Toast.makeText(MainActivity.this, "دانلود نسخهٔ جدید شروع شد…", Toast.LENGTH_SHORT).show();
-                        new Thread(new Runnable() {
-                            @Override
-                            public void run() {
-                                boolean ok = false;
-                                for (int n = 0; n < 1200 && !ok; n++) {
-                                    try { Thread.sleep(500); } catch (InterruptedException e) { break; }
-                                    Cursor c = dm.query(new DownloadManager.Query().setFilterById(id));
-                                    if (c != null) {
-                                        if (c.moveToFirst()) {
-                                            int st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-                                            if (st == DownloadManager.STATUS_SUCCESSFUL) ok = true;
-                                            else if (st == DownloadManager.STATUS_FAILED) break;
-                                        }
-                                        c.close();
-                                    }
-                                }
-                                final boolean done = ok;
-                                runOnUiThread(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        if (done) openApk();
-                                        else Toast.makeText(MainActivity.this,
-                                                "دانلود کامل نشد — اینترنت را بررسی و دوباره تلاش کنید",
-                                                Toast.LENGTH_LONG).show();
-                                    }
-                                });
-                            }
-                        }).start();
+                        pendingInstallUrl = null;
+                        startDownload(url);
                     } catch (Exception e) {
                         Toast.makeText(MainActivity.this, "شروع دانلود ممکن نشد", Toast.LENGTH_LONG).show();
                     }
@@ -256,6 +225,84 @@ public class MainActivity extends Activity {
         }
     }
 
+    /* شروع دانلود نسخهٔ جدید با DownloadManager همراه با گزارش پیشرفت به صفحه (نوار پیشرفت زنده) */
+    void startDownload(String url) {
+        try {
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            /* حذف فایل ناقص دانلود قبلی — مهم‌ترین عامل خطای «مشکل در تجزیهٔ بسته» هنگام نصب */
+            File old = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "hesabdar-update.apk");
+            if (old.exists()) old.delete();
+            DownloadManager.Request rq = new DownloadManager.Request(Uri.parse(url));
+            rq.setTitle("hesabdar-update.apk");
+            rq.setDescription("نسخهٔ جدید حسابدار فروشگاه");
+            rq.setMimeType("application/vnd.android.package-archive");
+            rq.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            rq.setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "hesabdar-update.apk");
+            final long id = dm.enqueue(rq);
+            Toast.makeText(this, "دانلود نسخهٔ جدید شروع شد…", Toast.LENGTH_SHORT).show();
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    int lastPct = -1;
+                    boolean ok = false;
+                    int failReason = -1;
+                    for (int n = 0; n < 1200; n++) {
+                        try { Thread.sleep(600); } catch (InterruptedException e) { break; }
+                        Cursor c = dm.query(new DownloadManager.Query().setFilterById(id));
+                        int st = -1, reason = -1, pct = -1;
+                        if (c != null) {
+                            if (c.moveToFirst()) {
+                                st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                                reason = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
+                                long dl = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                                long total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                                if (total > 0) pct = (int) (dl * 100 / total);
+                            }
+                            c.close();
+                        }
+                        if (st == DownloadManager.STATUS_SUCCESSFUL) { ok = true; break; }
+                        if (st == DownloadManager.STATUS_FAILED) { failReason = reason; break; }
+                        if (pct >= 0 && pct != lastPct) {
+                            lastPct = pct;
+                            final int p = pct;
+                            runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    wv.evaluateJavascript("window.__dlProgress&&window.__dlProgress(" + p + ")", null);
+                                }
+                            });
+                        }
+                    }
+                    final boolean done = ok;
+                    final int fr = failReason;
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            wv.evaluateJavascript("window.__dlDone&&window.__dlDone(" + done + ")", null);
+                            if (done) openApk();
+                            else Toast.makeText(MainActivity.this,
+                                    "دانلود کامل نشد (" + failReasonFa(fr) + ") — اینترنت را بررسی و دوباره تلاش کنید",
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    });
+                }
+            }).start();
+        } catch (Exception e) {
+            Toast.makeText(this, "شروع دانلود ممکن نشد", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /* ترجمهٔ دلیل شکست DownloadManager به فارسی برای پیام کاربر */
+    static String failReasonFa(int r) {
+        if (r == DownloadManager.ERROR_INSUFFICIENT_SPACE) return "فضای حافظهٔ دستگاه کم است";
+        if (r == DownloadManager.ERROR_HTTP_DATA_ERROR) return "ارتباط با سرور قطع شد";
+        if (r == DownloadManager.ERROR_UNRECOVERABLE_HTTP_ERROR) return "خطای سرور (گیت‌هاب)";
+        if (r == DownloadManager.ERROR_DEVICE_NOT_FOUND) return "حافظهٔ دستگاه در دسترس نیست";
+        if (r == DownloadManager.ERROR_FILE_ALREADY_EXISTS) return "فایلی با همین نام وجود دارد";
+        if (r == DownloadManager.ERROR_UNKNOWN) return "دلیل نامشخص";
+        return "خطای شبکه";
+    }
+
     /* باز کردن APK دانلودشده برای نصب (از طریق FileProvider) */
     void openApk() {
         try {
@@ -289,6 +336,24 @@ public class MainActivity extends Activity {
             else b.append(ch);
         }
         return b.append('"').toString();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        /* ادامهٔ خودکار دانلود پس از دادن «اجازهٔ نصب» در تنظیمات — بدون زدن دوبارهٔ دکمه */
+        if (pendingInstallUrl != null) {
+            boolean allowed = android.os.Build.VERSION.SDK_INT < 26;
+            if (!allowed) {
+                try { allowed = getPackageManager().canRequestPackageInstalls(); } catch (Exception e) { allowed = false; }
+            }
+            if (allowed) {
+                final String u = pendingInstallUrl;
+                pendingInstallUrl = null;
+                try { wv.evaluateJavascript("window.__dlStart&&window.__dlStart()", null); } catch (Exception ignored) {}
+                startDownload(u);
+            }
+        }
     }
 
     @Override

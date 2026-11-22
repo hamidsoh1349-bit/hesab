@@ -41,6 +41,15 @@ main{margin-right:236px;padding:18px 22px 70px;max-width:1160px}
 .badge.blue{background:#dbeafe;color:#1e40af}
 .badge.gray{background:#e2e8f0;color:#334155}
 .info{background:#fffbeb;border:1px solid #fde68a;color:#713f12;border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:14px;line-height:2}
+/* نوار پیشرفت دانلود به‌روزرسانی */
+.dlbar{height:12px;background:#e2e8f0;border-radius:9px;overflow:hidden;margin:14px 0 6px}
+.dlbar>div{height:100%;width:0;background:linear-gradient(90deg,#2563eb,#22c55e);border-radius:9px;transition:width .5s}
+/* راهنمای نصب در تنظیمات */
+.instguide{margin-top:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 14px}
+.instguide>summary{cursor:pointer;font-weight:700;color:#1e3a8a}
+.instbody{margin-top:10px;line-height:2.1;font-size:13.5px}
+.instbody ol{margin:6px 0 10px;padding-inline-start:22px}
+.instbody b{color:#111827}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px;margin-bottom:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .card .ic{font-size:19px;margin-bottom:6px}
@@ -767,7 +776,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.0.15';
+const APP_VER='1.0.16';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -820,12 +829,44 @@ function handleRelease(d,silent){
  if(!apk)return toast('نسخهٔ جدید '+faDig(tag)+' پیدا شد ولی فایل نصبی هنوز منتشر نشده — کمی بعد تلاش کنید','err');
  const key='upd-asked-'+tag;
  if(silent&&localStorage.getItem(key))return;
- localStorage.setItem(key,'1');
  const notes=String(d.body||d.notes||'').replace(/\r/g,'').replace(/\n+/g,' — ').slice(0,220);
- ask('نسخهٔ جدید '+faDig(tag)+' منتشر شده است'+(notes?' — '+notes:'')+' — دریافت و نصب شود؟',()=>{
-  if(window.HesabAndroid&&window.HesabAndroid.installUpdate)window.HesabAndroid.installUpdate(apk);
-  else window.open(apk,'_blank');
- });
+ updDialog(tag,apk,notes);
+}
+/* پنجرهٔ پیشنهاد نسخهٔ جدید: در نسخهٔ نصبی اندروید دانلود و نصب خودکار، در مرورگر دانلود مستقیم */
+function updDialog(tag,apk,notes){
+ localStorage.setItem('upd-asked-'+tag,'1');
+ const native=!!(window.HesabAndroid&&window.HesabAndroid.installUpdate);
+ openModal('<h3 class="mtitle">⬆️ نسخهٔ جدید '+faDig(tag)+' منتشر شده است</h3>'
+ +(notes?'<p class="muted small">'+esc(notes)+'</p>':'')
+ +'<p class="muted small">نسخهٔ نصب‌شدهٔ فعلی: <b>'+faDig(APP_VER)+'</b>. '+(native?'دکمهٔ زیر فایل نصبی را دانلود می‌کند، پیشرفت را نشان می‌دهد و در پایان پنجرهٔ نصب اندروید باز می‌شود؛ داده‌های شما با به‌روزرسانی حفظ می‌ماند.':'فایل نصبی دانلود می‌شود؛ پس از اتمام، آن را از پوشهٔ «دانلودها» باز و نصب کنید.')+'</p>'
+ +'<div class="factions"><button type="button" class="btn" data-act="close-modal">بعداً</button><button class="btn primary" id="btn-dl-now">⬇️ '+(native?'دانلود و نصب خودکار':'دانلود نسخهٔ جدید')+'</button></div>');
+ $('#btn-dl-now').onclick=()=>{closeModal();startInstall(tag,apk)};
+}
+function startInstall(tag,apk){
+ if(window.HesabAndroid&&window.HesabAndroid.installUpdate){
+  openDlModal(tag);
+  try{window.HesabAndroid.installUpdate(apk)}catch(e){toast('شروع دانلود ممکن نشد','err')}
+ }else{
+  window.open(apk,'_blank');
+  toast('دانلود شروع شد؛ پس از اتمام، فایل را از پوشهٔ دانلودها باز و نصب کنید');
+ }
+}
+/* پنجرهٔ پیشرفت دانلود به‌روزرسانی — درصد از سمت اندروید با window.__dlProgress می‌آید */
+function openDlModal(tag){
+ openModal('<h3 class="mtitle">⬇️ دانلود نسخهٔ '+faDig(tag||APP_VER)+'</h3>'
+ +'<div class="dlbar"><div id="dl-fill"></div></div>'
+ +'<p id="dl-pct" class="muted" style="text-align:center">در حال آماده‌سازی…</p>'
+ +'<div class="info" style="margin-top:10px">💡 اگر پنجرهٔ «اجازهٔ نصب برنامه‌های ناشناس» باز شد، اجازه را بدهید و به برنامه برگردید؛ دانلود خودش ادامه می‌یابد. در پیام Google Play Protect هم «جزئیات بیشتر» و سپس «نصب با این حال» را بزنید. برای به‌روزرسانی برنامه را حذف نکنید — داده‌های شما همین‌جاست.</div>'
+ +'<div class="factions"><button type="button" class="btn" data-act="close-modal">پنهان کردن (دانلود ادامه دارد)</button></div>');
+ window.__dlProgress=p=>{
+  const fill=$('#dl-fill'),pct=$('#dl-pct');
+  if(fill){fill.style.width=(p<=2?8:p)+'%';if(pct)pct.textContent='در حال دانلود… '+faDig(p)+'٪'}
+ };
+ window.__dlDone=ok=>{
+  if(ok){closeModal();toast('دانلود کامل شد ✅ پنجرهٔ نصب باز می‌شود — «نصب» را بزنید')}
+  else{const e=$('#dl-pct');if(e)e.textContent='دانلود کامل نشد — بعد از بررسی اینترنت دوباره تلاش کنید';toast('دانلود کامل نشد — اینترنت را بررسی و دوباره تلاش کنید','err')}
+ };
+ window.__dlStart=()=>{if(!$('#dl-fill'))openDlModal(tag)};
 }
 function updFail(silent){
  if(silent)return;
@@ -2064,8 +2105,23 @@ function renderSettings(){
   +'<input type="file" id="import-file" accept="application/json" hidden></div>'
   +'<p class="muted small" style="margin-top:8px">داده‌ها فقط در همین مرورگرِ همین دستگاه ذخیره می‌شوند؛ هر از گاهی فایل پشتیبان بگیرید.</p></div>'
   +'<div class="panel"><h3>برنامه و به‌روزرسانی</h3>'
-  +'<p class="muted small" style="margin-top:0">نسخهٔ فعلی: <b>'+faDig(APP_VER)+'</b> — دکمهٔ زیر آخرین نسخهٔ منتشرشده را بررسی می‌کند؛ در نسخهٔ نصبی اندروید، فایل نصبی دانلود و صفحهٔ نصب باز می‌شود (داده‌های شما با نصب نسخهٔ جدید حفظ می‌شوند).</p>'
-  +'<button class="btn" data-act="check-update">🔄 بررسی و به‌روزرسانی برنامه</button></div>'
+  +'<p class="muted small" style="margin-top:0">نسخهٔ فعلی: <b>'+faDig(APP_VER)+'</b> — دکمهٔ «بررسی» آخرین نسخهٔ منتشرشده را می‌یابد و در نسخهٔ نصبی اندروید، فایل نصبی را دانلود و صفحهٔ نصب را خودکار باز می‌کند (داده‌های شما با به‌روزرسانی حفظ می‌شود).</p>'
+  +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="check-update">🔄 بررسی و به‌روزرسانی برنامه</button>'
+  +'<button class="btn" data-act="dl-latest">⬇️ دانلود مستقیم آخرین نسخه</button></div>'
+  +'<details class="instguide"><summary>📖 راهنمای نصب بدون خطا</summary>'
+  +'<div class="instbody">'
+  +'<b>نصب اولیه (بار اول):</b><ol>'
+  +'<li>روی «⬇️ دانلود مستقیم آخرین نسخه» بزنید؛ یا پیوند دانلودی را که برایتان فرستاده‌اند باز کنید.</li>'
+  +'<li>پس از دانلود، روی فایل بزنید. اندروید می‌پرسد «اجازهٔ نصب از این برنامه داده شود؟» → <b>اجازه بدهید</b>.</li>'
+  +'<li>اگر پیام Google Play Protect آمد: «جزئیات بیشتر» → <b>«نصب با این حال»</b> (این هشدار برای هر برنامهٔ خارج از گوگل‌پلی می‌آید و طبیعی است).</li>'
+  +'<li>دکمهٔ «نصب» را بزنید و صبر کنید تا تمام شود.</li></ol>'
+  +'<b>به‌روزرسانی نسخه‌های بعدی:</b> از همین بخش «🔄 بررسی و به‌روزرسانی» را بزنید و روی «دانلود و نصب خودکار» — بدون خروج از برنامه و بدون حذف آن. <b class="minus">هرگز برای به‌روزرسانی برنامه را حذف نکنید؛ داده‌های فروشگاه در خود برنامه ذخیره است.</b> (برای خیال راحت، قبل از به‌روزرسانی یک «فایل پشتیبان» بگیرید.)'
+  +'<div class="divider">خطاهای رایج و راه‌حل</div>'
+  +'<p class="small"><b>«برنامه نصب نشد» هنگام به‌روزرسانی:</b> یعنی نسخهٔ قبلی با امضای متفاوتی ساخته شده یا نصب ناقص مانده. اول دوباره با دکمهٔ خودکار تلاش کنید؛ اگر ماند، از «دریافت فایل پشتیبان» خروجی بگیرید، برنامه را حذف، نسخهٔ جدید را نصب و با «بازیابی از فایل پشتیبان» داده‌ها را برگردانید.</p>'
+  +'<p class="small"><b>«مشکل در تجزیهٔ بسته»:</b> فایل دانلودشده ناقص است؛ دوباره دانلود کنید (برنامه فایل ناقص قبلی را هر بار خودش پاک می‌کند).</p>'
+  +'<p class="small"><b>دانلود گیر می‌کند یا کامل نمی‌شود:</b> اینترنت را عوض کنید (دیتا ↔ وای‌فای) و دوباره تلاش کنید؛ پیام خطا دلیل دقیق (مثل کمبود فضا) را نشان می‌دهد.</p>'
+  +'<p class="small"><b>مرورگر فایل را «خطرناک» علامت زد:</b> روی فایل دانلودشده «Keep / دانلود با این حال» را بزنید.</p>'
+  +'</div></details></div>'
   +'<div class="panel danger-zone"><h3>بخش حساس</h3>'
   +'<button class="btn danger" data-act="wipe">پاک کردن همهٔ داده‌ها (شروع از صفر)</button>'
   +'<button class="btn" data-act="reseed">بازگرداندن داده‌های نمونهٔ دمو</button></div>';
@@ -2765,6 +2821,7 @@ document.addEventListener('click',e=>{
   'open-openings':()=>openingsModal(),
  'open-return':()=>returnNewModal(t.dataset.type),
  'check-update':()=>checkUpdate(false),
+ 'dl-latest':()=>startInstall(APP_VER,'https://github.com/hamidsoh1349-bit/hesab-releases/releases/latest/download/hesabdar-release.apk'),
  'party-new':()=>partyModal(),
  'party-edit':()=>partyModal(t.dataset.id),
  'add-rt-item':()=>addRtItemRow($('#frm-return2')?$('#frm-return2').dataset.type:'sale'),
