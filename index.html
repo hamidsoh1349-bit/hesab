@@ -10,7 +10,7 @@
 <style>
 :root{--pri:#0e9f6e;--pri-d:#057a55;--bg:#f2f5f7;--card:#fff;--line:#e5eaf0;--tx:#17202a;--mut:#64748b;--red:#dc2626;--amb:#d97706;--side:#111a2c}
 *{box-sizing:border-box;margin:0;padding:0}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;max-width:100vw;overflow-x:hidden}
 body{font-family:'Vazirmatn',Vazirmatn,Tahoma,'Segoe UI',sans-serif;background:var(--bg);color:var(--tx);line-height:1.8;font-size:16px}
 button,input,select,textarea{font:inherit}
 .app{min-height:100vh}
@@ -119,13 +119,15 @@ body.dense-wide .tbl td{padding:15px 16px}
 .lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px}
 svg{width:100%;height:auto;display:block}
 svg text{font-family:inherit}
-#overlay{position:fixed;inset:0;background:#0f172a66;z-index:80;display:none;align-items:flex-start;justify-content:center;padding:20px 12px;overflow-y:auto}
+#overlay{position:fixed;inset:0;background:#0f172a66;z-index:80;display:none;align-items:flex-start;justify-content:center;padding:20px 12px;overflow-y:auto;overscroll-behavior:contain}
 #overlay.show{display:flex}
-.modal{background:#fff;border-radius:16px;width:100%;max-width:540px;padding:20px 22px;box-shadow:0 20px 60px #00000030}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:min(540px,100%);max-height:calc(100vh - 36px);overflow-y:auto;overscroll-behavior:contain;padding:20px 22px;box-shadow:0 20px 60px #00000030}
 .mtitle{font-size:16px;margin-bottom:8px}
 .modal label{display:block;font-size:12.5px;color:var(--mut);margin:10px 0 5px}
 .frow2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .frow3{display:grid;grid-template-columns:1.6fr .7fr 1fr auto;gap:10px;align-items:end}
+/* ستون‌های شبکه‌ای نباید از عرض صفحه بیرون بزنند؛ با هر زوم فونت، محتوا جمع می‌شود */
+.frow2>*,.frow3>*{min-width:0}
 .self-end{align-self:end}
 .divider{border-top:1px dashed var(--line);margin:14px 0 4px;padding-top:10px;font-size:12.5px;color:var(--mut);font-weight:700}
 .factions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
@@ -136,6 +138,7 @@ svg text{font-family:inherit}
 #cartBox{margin-top:12px}
 .modal .tbl{min-width:0;font-size:12.5px}
 .modal .tbl th,.modal .tbl td{padding:7px 8px}
+.modal input,.modal select,.modal textarea{min-width:0;max-width:100%}
 .cart-total{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:8px;padding:8px 2px;font-size:14px}
 .confirm p{font-size:14px;margin-bottom:16px;line-height:2}
 .confirm .row{display:flex;gap:8px;justify-content:flex-end}
@@ -764,7 +767,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.0.13';
+const APP_VER='1.0.14';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -1297,7 +1300,7 @@ function renderParties(){
   +'<div class="hactions" style="margin-top:12px">'
   +'<select id="parties-print-mode"><option value="both">چاپ هر دو لیست</option><option value="debtor">چاپ فقط بدهکارها</option><option value="creditor">چاپ فقط بستانکارها</option></select>'
   +paperSel()
-  +'<button class="btn primary" data-act="print-parties">🖨 چاپ لیست</button><button class="btn" data-act="pdf-parties">⬇ PDF لیست</button>'
+  +'<button class="btn primary" data-act="print-parties">🖨 چاپ لیست</button><button class="btn" data-act="pdf-parties">⬇ PDF لیست</button><button class="btn" data-act="jpg-parties">🖼 JPG + اشتراک</button>'
   +'</div>'
   +'<div class="info" style="margin-top:14px">📘 «بدهکار» گردشی است که به نفع ماست (فروش به او، پرداخت ما به او) و «بستانکار» گردشی است که به نفع اوست (خرید از او، دریافت از او، هزینهٔ متعلق به او). مثبت بودن مانده = طرف حساب به ما بدهکار است؛ منفی بودن = ما بدهکاریم. با «ریز معین» گردش‌ها را ببینید و چاپ کنید؛ با «چاپ لیست»، لیست بدهکارها و بستانکارها به‌صورت جداگانه چاپ می‌شود. دریافت و پرداخت وجه (نقدی یا چک) از منوی «مدیریت مالی» انجام می‌شود.</div>';
  renderPartyRows();
@@ -1421,7 +1424,7 @@ function renderCheques(){
  el.innerHTML='<div class="viewhead"><h2>دفتر حساب چک</h2><div class="hactions">'
   +'<select id="chequeFilter"><option value="all"'+(chequeFilter==='all'?' selected':'')+'>همه</option><option value="in"'+(chequeFilter==='in'?' selected':'')+'>دریافتی</option><option value="out"'+(chequeFilter==='out'?' selected':'')+'>صادره</option><option value="open"'+(chequeFilter==='open'?' selected':'')+'>در جریان</option><option value="bounced"'+(chequeFilter==='bounced'?' selected':'')+'>برگشتی</option></select>'
   +'<button class="btn" data-act="open-recon">🎯 راس‌گیری با بانک</button>'
-  +'<button class="btn" data-act="print-cheques">🖨 چاپ دفتر چک</button><button class="btn" data-act="pdf-cheques">⬇ PDF دفتر چک</button>'
+  +'<button class="btn" data-act="print-cheques">🖨 چاپ دفتر چک</button><button class="btn" data-act="pdf-cheques">⬇ PDF دفتر چک</button><button class="btn" data-act="jpg-cheques">🖼 JPG + اشتراک</button>'
   +paperSel()
   +'<button class="btn primary" data-act="open-cheque">＋ ثبت چک جدید</button></div></div>'
   +'<div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">'
@@ -1462,7 +1465,7 @@ function renderLedger(){
  el.innerHTML='<div class="viewhead"><h2>ریز معین حساب — '+esc(ledgerName)+'</h2><div class="hactions">'
   +'<button class="btn" data-act="nav" data-view="parties" data-back="1">→ برگشت به طرف حساب‌ها</button>'
   +paperSel()
-  +'<button class="btn primary" data-act="print-ledger">🖨 چاپ (با پیش‌نمایش)</button><button class="btn" data-act="pdf-ledger">⬇ PDF ریز معین</button></div></div>'
+  +'<button class="btn primary" data-act="print-ledger">🖨 چاپ (با پیش‌نمایش)</button><button class="btn" data-act="pdf-ledger">⬇ PDF ریز معین</button><button class="btn" data-act="jpg-ledger">🖼 JPG + اشتراک</button></div></div>'
   +'<div class="muted small" style="margin:-6px 0 12px">فروشگاه: <b>'+esc(db.settings.shopName)+'</b> — تهیه‌شده در '+faDate(today())+'</div>'
   +contactHtml
   +'<div class="panel"><h3>بازهٔ تاریخ</h3><div class="frow2">'
@@ -1539,7 +1542,7 @@ function renderInvoice(){
  el.innerHTML='<div class="viewhead"><h2>'+d.title+' — شماره '+d.noStr+'</h2><div class="hactions">'
   +'<button class="btn" data-act="nav-back-invoice">→ بازگشت به '+(INV_BACK_LABEL[invBack]||'قبلی')+'</button>'
   +paperSel()
-  +'<button class="btn primary" data-act="print-invoice">🖨 چاپ</button><button class="btn" data-act="pdf-invoice">⬇ PDF</button></div></div>'
+  +'<button class="btn primary" data-act="print-invoice">🖨 چاپ</button><button class="btn" data-act="pdf-invoice">⬇ PDF</button><button class="btn" data-act="jpg-invoice">🖼 JPG + اشتراک</button></div></div>'
   +'<div class="muted small" style="margin:-6px 0 12px">فروشگاه: <b>'+esc(db.settings.shopName)+'</b> — این صفحه پیش‌نمایش '+(invoiceRef.type.indexOf('ret-')===0?'سند برگشت':'فاکتور')+' است؛ خروجی چاپ دقیقاً همین است.</div>'
   +'<div class="panel inv-doc">'
   +'<div class="inv-head"><div><b>'+esc(db.settings.shopName)+'</b><br><span class="muted small">'+d.title+'</span></div>'
@@ -1780,6 +1783,201 @@ function appPrint(fname){
   }catch(e){toast('چاپ ممکن نشد: '+(e&&e.message?e.message:'خطای ناشناخته'),'err');return}
  }
  window.print();
+}
+
+/* ---------- خروجی تصویر JPG (همان برگهٔ گزارش روی بوم Canvas) + اشتراک‌گذاری ---------- */
+let __imgFontP=null;
+function imgFontReady(){
+ if(!__imgFontP){
+  __imgFontP=new Promise(res=>{
+   const done=()=>res(true);
+   try{
+    if(!window.__VZ||typeof FontFace==='undefined'){document.fonts&&document.fonts.ready?document.fonts.ready.then(done,done):done();return}
+    Promise.all([
+     document.fonts.add(new FontFace('VazirCanvas','url(data:font/ttf;base64,'+window.__VZ.R+')',{weight:'400'})).load(),
+     document.fonts.add(new FontFace('VazirCanvas','url(data:font/ttf;base64,'+window.__VZ.B+')',{weight:'700'})).load()
+    ]).then(done,done);
+   }catch(e){done()}
+  });
+ }
+ return __imgFontP;
+}
+function imgBuild(){
+ const paper=PAPERS[db.settings.paper]?db.settings.paper:'A4';
+ const wpt=PAPERS[paper][0],M=36,W=wpt-2*M;
+ let S=2;
+ const pa=$('#printArea');
+ const mc=document.createElement('canvas'),mtx=mc.getContext('2d');
+ mtx.direction='rtl';
+ const strip=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent.replace(/\s+/g,' ').trim()};
+ const setF=(c,size,bold)=>{c.font=(bold?'700 ':'400 ')+size+'px VazirCanvas, Vazirmatn, Tahoma, sans-serif'};
+ const tw=(txt,size,bold)=>{setF(mtx,size,bold);return mtx.measureText(String(txt)).width};
+ const wrap=(txt,size,bold,maxW)=>{
+  const words=String(txt).split(/\s+/).filter(Boolean);
+  if(!words.length)return[''];
+  const lines=[];let cur='';
+  words.forEach(w=>{const t=cur?cur+' '+w:w;
+   if(tw(t,size,bold)<=maxW||!cur)cur=t;else{lines.push(cur);cur=w}});
+  if(cur)lines.push(cur);
+  return lines;
+ };
+ const textLine=(c,txt,x,yy,size,bold,align,color)=>{
+  setF(c,size,bold);c.fillStyle=color||'#1e293b';c.textAlign=align||'right';
+  c.fillText(String(txt),x,yy);
+ };
+ /* render(c,dry): گذر اول فقط ارتفاع را محاسبه می‌کند، گذر دوم همان هندسهٔ PDF را رسم می‌کند */
+ const render=(c,dry)=>{
+  let y=M;
+  const rule=gray=>{if(!dry){c.strokeStyle=gray?'#9aa0a6':'#111827';c.lineWidth=gray?0.6:1.1;c.beginPath();c.moveTo(M,y);c.lineTo(wpt-M,y);c.stroke()}};
+  const drawPhead=el=>{
+   const b=el.querySelector('b');
+   const smalls=[...el.querySelectorAll('small')];
+   const leftSm=el.querySelector('div[style*="text-align:left"] small');
+   y+=8;
+   if(!dry)textLine(c,b?b.textContent:'',wpt-M,y+11,15,true,'right');
+   let rightH=15;
+   if(smalls[0]&&smalls[0]!==leftSm){if(!dry)textLine(c,strip(smalls[0].innerHTML),wpt-M,y+27,9.5,false,'right');rightH=30}
+   let leftH=0;
+   if(leftSm){
+    const lines=leftSm.innerHTML.split(/<br\s*\/?>/i).map(strip);
+    lines.forEach((ln,i)=>{if(!dry)textLine(c,ln,M,y+11+i*13,9.5,false,'left','#64748b')});
+    leftH=8+lines.length*13;
+   }
+   y+=Math.max(rightH,leftH)+10;rule(false);y+=6;
+  };
+  const drawPsec=el=>{
+   const lines=wrap(strip(el.innerHTML),10.5,true,W-4);
+   lines.forEach((ln,i)=>{if(!dry)textLine(c,ln,wpt-M,y+12+i*13,10.5,true,'right','#0f172a')});
+   y+=lines.length*13+8;rule(true);y+=8;
+  };
+  const drawPsum=el=>{
+   const spans=[...el.querySelectorAll(':scope > span')].map(sp=>({txt:strip(sp.innerHTML),bold:!!sp.querySelector('b')}));
+   const pad=10;let bh=24,layout=null,rows=null;
+   const widths=spans.map(s=>tw(s.txt,9.5,s.bold)*1.06+2);
+   const gap=16,total=widths.reduce((a,b)=>a+b,0)+gap*Math.max(0,spans.length-1);
+   if(spans.length&&total<=W-2*pad){
+    let x=wpt-M-pad;const L=spans.map((s,i)=>{const rx=x;x-=widths[i]+gap;return{rx,txt:s.txt,bold:s.bold}});
+    if(L.length&&L[L.length-1].rx-widths[L.length-1]>=M+4)layout=L;
+   }
+   if(!layout){
+    rows=wrap(spans.map(s=>s.txt).join('  |  '),9.5,false,W-2*pad-4);
+    bh=rows.length*12+10;
+   }
+   if(!dry){
+    c.strokeStyle='#111827';c.lineWidth=1;c.strokeRect(M,y,W,bh);
+    if(layout)layout.forEach(l=>textLine(c,l.txt,l.rx,y+bh/2+3.5,9.5,l.bold,'right',l.bold?'#0f172a':'#475569'));
+    else rows.forEach((r,i)=>textLine(c,r,wpt-M-pad,y+14+i*12,9.5,false,'right','#475569'));
+   }
+   y+=bh+10;
+  };
+  const drawPsign=el=>{
+   const spans=[...el.querySelectorAll(':scope > span')].map(sp=>strip(sp.innerHTML));
+   const segW=Math.min(170,W/2-14),yline=y+16;
+   const pos=[[wpt-M-segW,'right'],[M,'left']];
+   if(!dry){
+    c.strokeStyle='#9ca3af';c.lineWidth=0.6;c.setLineDash([2,2]);
+    pos.forEach(p=>{c.beginPath();c.moveTo(p[0],yline);c.lineTo(p[0]+segW,yline);c.stroke()});
+    c.setLineDash([]);
+    spans.forEach((s,i)=>{const p=pos[i]||pos[0];textLine(c,s,p[0]+segW/2,yline+16,9,false,'center','#475569')});
+   }
+   y+=48;
+  };
+  const drawTable=tbl=>{
+   const ths=[...tbl.querySelectorAll('thead th')];
+   const colW=ths.map(th=>{
+    const px=((th.getAttribute('style')||'').match(/width:\s*([\d.]+)px/)||[])[1];
+    return px?parseFloat(px)*0.75:0;
+   });
+   const flexN=colW.filter(w=>!w).length||1;
+   const flexMin=Math.max(100,W*0.16);
+   let fixedSum=colW.reduce((a,b)=>a+(b||0),0);
+   let flexW=(W-fixedSum)/flexN;
+   if(flexW<flexMin&&fixedSum>0){
+    const sc=(W-flexMin*flexN)/fixedSum;
+    if(sc>0)for(let i=0;i<colW.length;i++)if(colW[i])colW[i]=Math.max(22,colW[i]*sc);
+    fixedSum=colW.reduce((a,b)=>a+(b||0),0);
+    flexW=(W-fixedSum)/flexN;
+   }
+   for(let i=0;i<colW.length;i++)if(!colW[i])colW[i]=Math.max(flexMin,flexW);
+   const colX=[];let acc=wpt-M;
+   for(let i=0;i<colW.length;i++){acc-=colW[i];colX.push(acc)}
+   const drawHead=()=>{
+    const h=20;
+    if(!dry){
+     c.fillStyle='#eeeeee';c.strokeStyle='#6e6e6e';c.lineWidth=0.5;
+     c.fillRect(M,y,W,h);c.strokeRect(M,y,W,h);
+     ths.forEach((th,i)=>textLine(c,th.textContent,colX[i]+colW[i]/2,y+13.5,9,true,'center','#111827'));
+    }
+    y+=h;
+   };
+   drawHead();
+   [...tbl.querySelectorAll('tbody tr')].forEach(tr=>{
+    const tds=[...tr.querySelectorAll('td')];
+    const colspan=tds.length===1&&tds[0].hasAttribute('colspan');
+    const cells=tds.map((td,i)=>({
+     txt:strip(td.innerHTML),
+     w:colspan?W:(colW[i]||W/tds.length),
+     x:colspan?M:(colX[i]!==undefined?colX[i]:wpt-M-(colW[i]||W/tds.length)),
+     center:colspan||td.classList.contains('num'),
+     bold:!!td.querySelector('b')
+    }));
+    const wrapped=cells.map(cc=>wrap(cc.txt,9,cc.bold,cc.w-9));
+    const STEP=11.4;
+    const maxLines=Math.max(1,...wrapped.map(w=>w.length));
+    const rh=Math.max(19,maxLines*STEP+7.6);
+    if(!dry)cells.forEach((cc,i)=>{
+     c.strokeStyle='#6e6e6e';c.lineWidth=0.5;c.strokeRect(cc.x,y,cc.w,rh);
+     const tx=cc.center?cc.x+cc.w/2:cc.x+cc.w-4.5;
+     wrapped[i].forEach((ln,k)=>textLine(c,ln,tx,y+13+k*STEP,9,cc.bold,cc.center?'center':'right','#1f2937'));
+    });
+    y+=rh;
+   });
+   y+=8;
+  };
+  [...pa.children].forEach(el=>{
+   if(el.classList.contains('phead'))drawPhead(el);
+   else if(el.classList.contains('psec'))drawPsec(el);
+   else if(el.classList.contains('psum'))drawPsum(el);
+   else if(el.classList.contains('psign'))drawPsign(el);
+   else if(el.tagName==='TABLE')drawTable(el);
+  });
+  return y;
+ };
+ const Hpt=render(mtx,true);
+ if(Hpt+M>14000)S=Math.max(1.2,14000/(Hpt+M));
+ const cv=document.createElement('canvas');
+ cv.width=Math.ceil(wpt*S);cv.height=Math.ceil((Hpt+M)*S);
+ const ctx=cv.getContext('2d');
+ ctx.direction='rtl';ctx.textBaseline='alphabetic';
+ ctx.fillStyle='#ffffff';ctx.fillRect(0,0,cv.width,cv.height);
+ ctx.save();ctx.scale(S,S);
+ render(ctx,false);
+ ctx.restore();
+ return {url:cv.toDataURL('image/jpeg',0.92),w:cv.width,h:cv.height};
+}
+function imgExport(fname){
+ if(!$('#printArea').innerHTML.trim())return toast('اول گزارش را بسازید','err');
+ toast('در حال ساخت تصویر JPG…');
+ const go=()=>{
+  try{
+   const{url}=imgBuild();
+   if(window.HesabAndroid&&window.HesabAndroid.shareImage){
+    window.HesabAndroid.shareImage(url.split(',')[1],fname);return}
+   fetch(url).then(r=>r.blob()).then(b=>{
+    const f=new File([b],fname+'.jpg',{type:'image/jpeg'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+     navigator.share({files:[f],title:fname}).then(()=>toast('تصویر ارسال شد ✅'),()=>{});
+    }else{
+     const a=document.createElement('a');a.href=url;a.download=fname+'.jpg';
+     document.body.appendChild(a);a.click();a.remove();
+     toast('تصویر JPG ذخیره شد ✅');
+    }
+   }).catch(()=>toast('ذخیرهٔ تصویر ممکن نشد','err'));
+  }catch(err){
+   toast('ساخت تصویر ممکن نشد: '+(err&&err.message?err.message:'خطای ناشناخته'),'err');
+  }
+ };
+ imgFontReady().then(go);
 }
 
 /* ---------- گزارش‌ها ---------- */
@@ -2499,6 +2697,10 @@ document.addEventListener('click',e=>{
   'ledger-open':()=>{ledgerName=t.dataset.name;ledgerFrom='';ledgerTo='';showView('ledger')},
   'print-ledger':()=>printLedger(),
   'pdf-ledger':()=>{printLedger(1);pdfExport('ریز-معین')},
+  'jpg-invoice':()=>{printInvoice(1);const rr=invoiceRef&&invoiceData(invoiceRef.type,invoiceRef.id);imgExport((invoiceRef.type==='ret-sale'?'برگشت-فروش':invoiceRef.type==='ret-pur'?'برگشت-خرید':'فاکتور-'+(invoiceRef.type==='sale'?'فروش':'خرید'))+(rr?'-'+rr.noStr:''))},
+  'jpg-cheques':()=>{printCheques(1);imgExport('دفتر-چک')},
+  'jpg-parties':()=>{printParties($('#parties-print-mode')?$('#parties-print-mode').value:'both',1);imgExport('لیست-طرف-حساب‌ها')},
+  'jpg-ledger':()=>{printLedger(1);imgExport('ریز-معین')},
   'lg-all':()=>{ledgerFrom='';ledgerTo='';renderLedger()},
   'lg-30':()=>{ledgerFrom=dayISO(30);ledgerTo='';renderLedger()},
   'cart-add':()=>cartAdd(),

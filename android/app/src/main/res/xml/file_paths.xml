@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- مسیرهای مجاز FileProvider برای اشتراک برگه‌های PDF چاپ -->
+<!-- مسیرهای مجاز FileProvider برای اشتراک برگه‌های PDF و تصاویر JPG گزارش‌ها -->
 <paths>
     <cache-path name="pdf" path="pdf/" />
+    <!-- تصاویر JPG گزارش‌ها برای اشتراک‌گذاری -->
+    <cache-path name="img" path="img/" />
     <!-- فایل نصبی نسخهٔ جدید دانلودشده در پوشهٔ اختصاصی برنامه -->
     <external-files-path name="apk" path="Download/" />
 </paths>

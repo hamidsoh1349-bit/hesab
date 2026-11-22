@@ -36,6 +36,9 @@ public class MainActivity extends Activity {
         st.setJavaScriptEnabled(true);       // موتور برنامه
         st.setDomStorageEnabled(true);       // ذخیرهٔ داده‌ها در localStorage
         st.setAllowFileAccess(true);
+        // زوم فونت سیستم اندروید را خنثی می‌کند؛ در غیر این صورت متن‌ها بزرگ شده و
+        // پنجره‌ها و جدول‌ها از عرض صفحه بیرون می‌زنند (مشکل سرریز در کل برنامه)
+        st.setTextZoom(100);
         wv.setWebViewClient(new WebViewClient());
         // پل ارتباطی: صفحهٔ وب از طریق window.HesabAndroid با اپ اندروید گفت‌وگو می‌کند
         wv.addJavascriptInterface(new Bridge(), "HesabAndroid");
@@ -89,6 +92,39 @@ public class MainActivity extends Activity {
                         }
                     } catch (Exception e) {
                         Toast.makeText(MainActivity.this, "ساخت برگهٔ چاپ ممکن نشد", Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        }
+
+        /* خروجی تصویر JPG گزارش‌ها: فایل در حافظهٔ موقت ذخیره و پنجرهٔ اشتراک‌گذاری
+           اندروید باز می‌شود (ارسال با واتساپ/تلگرام/ایمیل یا ذخیره در گالری) */
+        @JavascriptInterface
+        public void shareImage(String b64, String name) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        byte[] data = Base64.decode(b64, Base64.DEFAULT);
+                        File dir = new File(getCacheDir(), "img");
+                        if (!dir.exists()) dir.mkdirs();
+                        String safe = name == null ? "hesabdar" : name.replaceAll("[\\\\/:*?\"<>|]", "-");
+                        File f = new File(dir, safe + ".jpg");
+                        FileOutputStream fo = new FileOutputStream(f);
+                        fo.write(data);
+                        fo.close();
+                        Uri uri = FileProvider.getUriForFile(MainActivity.this,
+                                getPackageName() + ".fileprovider", f);
+                        Intent s = new Intent(Intent.ACTION_SEND);
+                        s.setType("image/jpeg");
+                        s.putExtra(Intent.EXTRA_STREAM, uri);
+                        s.putExtra(Intent.EXTRA_TEXT, safe);
+                        s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(s, "اشتراک‌گذاری تصویر گزارش"));
+                        Toast.makeText(MainActivity.this,
+                                "تصویر گزارش آماده شد ✅ از پنجرهٔ بازشده ارسال یا ذخیره کنید", Toast.LENGTH_LONG).show();
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "ساخت تصویر ممکن نشد", Toast.LENGTH_LONG).show();
                     }
                 }
             });
