@@ -9,6 +9,9 @@
 local.properties
 captures/
 
+# رمزهای امضای محلی — هرگز کامیت نشود
+android/keystore.properties
+
 # OS
 .DS_Store
 Thumbs.db
