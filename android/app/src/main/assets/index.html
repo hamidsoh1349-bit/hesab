@@ -285,6 +285,18 @@ input::placeholder{color:#7e93b8}
 .htab{flex:0 0 auto;border:1px solid rgba(140,180,255,.25);background:rgba(18,38,76,.85);color:#cfe0ff;border-radius:999px;padding:5px 13px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:.15s}
 .htab:hover{background:rgba(28,56,110,.95)}
 .htab.on{background:linear-gradient(180deg,#2fae62,#1d8f4d);border-color:#0f5c31;color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(24,160,90,.35)}
+/* پنل ثبت و تب دفاتر گزارش */
+.regpanel{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px auto 0;max-width:900px}
+.regcard{background:rgba(18,38,76,.85);border:1px solid rgba(140,180,255,.28);border-radius:14px;padding:18px 14px;cursor:pointer;font-family:inherit;color:#eef3ff;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;transition:.15s;box-shadow:0 8px 20px -8px rgba(0,5,20,.5)}
+.regcard:hover{transform:translateY(-3px);background:rgba(28,56,110,.95);box-shadow:0 12px 26px -8px rgba(0,5,20,.6)}
+.regcard .ric{font-size:26px}
+.regcard b{font-size:14px}
+.regcard small{color:var(--mut);font-size:11px;line-height:1.5}
+.ledgerhead{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ltabrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.ltab{border:1px solid rgba(140,180,255,.25);background:rgba(18,38,76,.85);color:#cfe0ff;border-radius:999px;padding:6px 14px;font-size:12px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:.15s}
+.ltab:hover{background:rgba(28,56,110,.95)}
+.ltab.on{background:linear-gradient(180deg,#2fae62,#1d8f4d);border-color:#0f5c31;color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(24,160,90,.35)}
 /* گروه‌بندی منو (سایدبار و کاشی‌های خانه) */
 .navgroup{font-size:10.5px;font-weight:700;color:#647d9e;padding:12px 12px 3px;letter-spacing:.3px;border-top:1px dashed rgba(140,180,255,.12);margin-top:6px}
 .tilegroup{margin-bottom:16px;text-align:center}
@@ -738,17 +750,17 @@ window.__VZ={R:"AAEAAAAPAIAAAwBwR0RFRqgcpLkAAW0IAAABqkdQT1PTVhWrAAFutAAAVHpHU1VC
   <nav>
     <button data-act="nav" data-view="dashboard"><span class="ic">🏠</span> خانه</button>
     <div class="navgroup">عملیات کالایی</div>
-    <button data-act="nav" data-view="sales"><span class="ic">🛒</span> فروش‌ها</button>
-    <button data-act="nav" data-view="purchases"><span class="ic">🛍</span> خریدها</button>
-    <button data-act="nav" data-view="retsales"><span class="ic">↩️</span> برگشت فروش</button>
-    <button data-act="nav" data-view="retpurchases"><span class="ic">↩️</span> برگشت خرید</button>
+    <button data-act="nav" data-view="sales"><span class="ic">🛒</span> ثبت فروش</button>
+    <button data-act="nav" data-view="purchases"><span class="ic">🛍</span> ثبت خرید</button>
+    <button data-act="nav" data-view="retsales"><span class="ic">↩️</span> ثبت برگشت فروش</button>
+    <button data-act="nav" data-view="retpurchases"><span class="ic">↩️</span> ثبت برگشت خرید</button>
     <button data-act="nav" data-view="products"><span class="ic">📦</span> کالاها</button>
     <div class="navgroup">عملیات مالی</div>
     <button data-act="nav" data-view="finance"><span class="ic">💳</span> دریافت و پرداخت</button>
     <button data-act="nav" data-view="banks"><span class="ic">🏦</span> بانک‌ها</button>
     <button data-act="nav" data-view="cheques"><span class="ic">📝</span> چک‌ها</button>
-    <button data-act="nav" data-view="expenses"><span class="ic">💸</span> هزینه‌ها</button>
-    <div class="navgroup">گزارش‌ها و دفترها</div>
+    <button data-act="nav" data-view="expenses"><span class="ic">💸</span> ثبت هزینه</button>
+    <div class="navgroup">گزارش‌ها و دفاتر</div>
     <button data-act="nav" data-view="parties"><span class="ic">🤝</span> طرف حساب‌ها</button>
     <button data-act="nav" data-view="reports"><span class="ic">📈</span> گزارش‌ها</button>
     <div class="navgroup">تحلیل</div>
@@ -885,7 +897,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.0.23';
+const APP_VER='1.0.24';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -1255,7 +1267,8 @@ function svgBars(labels,series){
 }
 
 /* ---------- نمایش‌ها ---------- */
-let view='dashboard',cart=[],salesFilter='month',purFilter='month',expFilter='month',finFilter='month',reportRange='month',partiesFilter='all',partiesQuery='',chequeFilter='all',bankFilter='all',ledgerName='',ledgerFrom='',ledgerTo='',invoiceRef=null,invBack='sales';
+let view='dashboard',cart=[],salesFilter='month',purFilter='month',expFilter='month',finFilter='month',reportRange='month',partiesFilter='all',partiesQuery='',chequeFilter='all',bankFilter='all',ledgerName='',ledgerFrom='',ledgerTo='',invoiceRef=null,invBack='reports';
+let ledgerTab='sales';
 const KIND={sale:['green','فروش'],purchase:['blue','خرید'],expense:['red','هزینه'],receipt:['green','دریافت'],payment:['amber','پرداخت'],cheque:['gray','چک'],bounce:['red','برگشت چک'],opening:['amber','افتتاحیه'],'sale-return':['amber','برگشت فروش'],'purchase-return':['blue','برگشت خرید']};
 function renderAll(){
  reconcile();save();
@@ -1295,18 +1308,18 @@ function roleBadges(name){
 
 /* ---------- خانه: منوی اصلی به‌صورت کاشی‌های رنگی روی زمینهٔ حسابداری ---------- */
 const MENU_TILES=[
- ['sales','🛒','فروش‌ها','ثبت فاکتور فروش و فهرست فروش‌ها','#10b981','#059669'],
- ['purchases','🛍','خریدها','حساب خرید از تأمین‌کننده‌ها','#3b82f6','#2563eb'],
- ['retsales','↩️','برگشت فروش','سند برگشت کالای مشتری','#f59e0b','#d97706'],
- ['retpurchases','↩️','برگشت خرید','سند برگشت جنس به فروشنده','#8b5cf6','#7c3aed'],
- ['expenses','💸','هزینه‌ها','اجاره، قبوض، حقوق و متفرقه','#ef4444','#dc2626'],
+ ['sales','🛒','ثبت فروش','ثبت فاکتور فروش (نقدی و نسیه)','#10b981','#059669'],
+ ['purchases','🛍','ثبت خرید','ثبت فاکتور خرید از تأمین‌کننده','#3b82f6','#2563eb'],
+ ['retsales','↩️','ثبت برگشت فروش','ثبت سند برگشت کالای مشتری','#f59e0b','#d97706'],
+ ['retpurchases','↩️','ثبت برگشت خرید','ثبت سند برگشت جنس به فروشنده','#8b5cf6','#7c3aed'],
+ ['expenses','💸','ثبت هزینه','اجاره، قبوض، حقوق و متفرقه','#ef4444','#dc2626'],
  ['products','📦','کالاها','مدیریت اجناس و موجودی انبار','#0ea5e9','#0284c7'],
  ['parties','🤝','طرف حساب‌ها','مشتری‌ها و تأمین‌کننده‌ها و دفتر معین','#14b8a6','#0d9488'],
- ['finance','💳','دریافت و پرداخت','دریافت و پرداخت وجه و افتتاحیهٔ صندوق','#6366f1','#4f46e5'],
+ ['finance','💳','دریافت و پرداخت','ثبت دریافت و پرداخت وجه و افتتاحیهٔ صندوق','#6366f1','#4f46e5'],
  ['cheques','📝','چک‌ها','دفتر چک‌های دریافتی و صادره','#64748b','#475569'],
  ['banks','🏦','بانک‌ها','حساب‌های بانکی، واریز و برداشت','#f97316','#ea580c'],
  ['stats','📊','آمار','فروش، سود، صندوق و روند فروش','#22c55e','#16a34a'],
- ['reports','📈','گزارش‌ها','گزارش ماهانه و سود فروش کالاها','#eab308','#ca8a04'],
+ ['reports','📈','گزارش‌ها','گزارش ماهانه، دفاتر ثبت‌ها و سود فروش','#eab308','#ca8a04'],
  ['settings','⚙️','تنظیمات','فروشگاه، چاپ، پشتیبان‌گیری','#94a3b8','#64748b']];
 const TILE_GROUPS=[
  ['عملیات کالایی',['sales','purchases','retsales','retpurchases','products']],
@@ -1323,7 +1336,7 @@ function renderDashboard(){
   +'<div class="hero-badge">🧾 سامانهٔ حسابداری فروشگاهی</div>'
   +'<h2>'+esc(db.settings.shopName)+'</h2>'
   +'<p class="hero-date">📅 '+faDate(today())+'</p>'
-  +'<p class="hero-sub">بخش‌ها بر اساس کاربرد دسته‌بندی شده‌اند: عملیات کالایی (خرید، فروش، برگشت‌ها و کالا)، عملیات مالی (دریافت و پرداخت، بانک، چک و هزینه)، دفترها و گزارش‌ها، و تحلیل آماری. کاشی مربوطه را باز کنید.</p>'
+  +'<p class="hero-sub">بخش‌ها بر اساس کاربرد دسته‌بندی شده‌اند: عملیات کالایی و مالی فقط برای «ثبت» اسناد است و فهرست همهٔ ثبت‌ها با پیش‌نمایش و چاپ در «گزارش‌ها ← دفاتر ثبت‌ها» دیده می‌شود. کاشی مربوطه را باز کنید.</p>'
   +'</div>'+hnav+secs;
 }
 function renderStats(){
@@ -1368,6 +1381,14 @@ const retTotal=(id,type)=>sum((db.returns||[]).filter(r=>r.type===type&&r.refId=
 const retProfitLoss=id=>sum((db.returns||[]).filter(r=>r.type==='sale'&&r.refId===id).flatMap(r=>r.items).map(it=>(it.price-(it.cost||0))*it.qty));
 function renderSales(){
  const el=$('#view-sales');
+ el.innerHTML='<div class="viewhead"><h2>ثبت فروش</h2><div class="hactions">'
+  +'<button class="btn primary" data-act="open-sale">＋ ثبت فاکتور فروش</button></div></div>'
+  +'<div class="info">🛒 در این صفحه فقط <b>ثبت</b> انجام می‌شود؛ پس از ثبت، اقلام از انبار کسر و در حساب مشتری منظور می‌شود. فهرست همهٔ فاکتورهای فروش، پیش‌نمایش و چاپ، ویرایش و حذف در «گزارش‌ها ← دفاتر ثبت‌ها» در دسترس است.</div>'
+  +'<div class="regpanel">'
+  +'<button class="regcard" data-act="open-sale"><span class="ric">🧾</span><b>ثبت فاکتور فروش</b><small>نقدی یا نسیه، چند قلمی با محاسبهٔ خودکار مبلغ و سود</small></button>'
+  +'</div>';
+}
+function salesLedgerHtml(){
  const list=db.sales.filter(s=>salesFilter==='all'||(salesFilter==='today'?s.date===today():inMonth(s.date)))
   .sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const row=s=>{
@@ -1381,9 +1402,7 @@ function renderSales(){
   +'<button class="btn sm" data-act="edit-sale" data-id="'+s.id+'" title="ویرایش فاکتور">ویرایش</button>'
   +'<button class="btn sm" data-act="del-sale" data-id="'+s.id+'" title="حذف">حذف</button></td></tr>';
  };
- el.innerHTML='<div class="viewhead"><h2>فروش‌ها</h2><div class="hactions">'
-  +'<select id="salesFilter"><option value="month"'+(salesFilter==='month'?' selected':'')+'>این ماه</option><option value="today"'+(salesFilter==='today'?' selected':'')+'>امروز</option><option value="all"'+(salesFilter==='all'?' selected':'')+'>همه</option></select>'
-  +'<button class="btn primary" data-act="open-sale">＋ ثبت فروش جدید</button></div></div>'
+ return '<div class="ledgerhead"><select id="salesFilter"><option value="month"'+(salesFilter==='month'?' selected':'')+'>این ماه</option><option value="today"'+(salesFilter==='today'?' selected':'')+'>امروز</option><option value="all"'+(salesFilter==='all'?' selected':'')+'>همه</option></select></div>'
   +'<div class="table-wrap"><table class="tbl"><thead><tr><th>شماره</th><th>تاریخ</th><th>اقلام</th><th>مشتری / طرف حساب</th><th>نوع</th><th>مبلغ (تومان)</th><th>سود</th><th>وضعیت</th><th>فاکتور</th></tr></thead><tbody>'
   +(list.length?list.map(row).join(''):'<tr><td colspan="9">'+empty('فروشی در این بازه ثبت نشده است')+'</td></tr>')
   +'</tbody></table></div>'
@@ -1392,6 +1411,14 @@ function renderSales(){
 
 function renderPurchases(){
  const el=$('#view-purchases');
+ el.innerHTML='<div class="viewhead"><h2>ثبت خرید</h2><div class="hactions">'
+  +'<button class="btn primary" data-act="open-purchase">＋ ثبت فاکتور خرید</button></div></div>'
+  +'<div class="info">🛍 در این صفحه فقط <b>ثبت</b> انجام می‌شود؛ خریدها به موجودی انبار اضافه می‌شوند و در معین تأمین‌کننده ثبت می‌گردند. فهرست همهٔ فاکتورهای خرید در «گزارش‌ها ← دفاتر ثبت‌ها» است.</div>'
+  +'<div class="regpanel">'
+  +'<button class="regcard" data-act="open-purchase"><span class="ric">🧾</span><b>ثبت فاکتور خرید</b><small>نقدی، نسیه یا با چک — با افزودن خودکار به انبار</small></button>'
+  +'</div>';
+}
+function purchasesLedgerHtml(){
  const list=db.purchases.filter(p=>purFilter==='all'||inMonth(p.date)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const row=p=>{
   const items=p.items.map(it=>esc(it.name)+' ×'+fmt(it.qty)).join('، ');
@@ -1405,21 +1432,25 @@ function renderPurchases(){
   +'<button class="btn sm" data-act="edit-purchase" data-id="'+p.id+'" title="ویرایش فاکتور">ویرایش</button>'
   +'<button class="btn sm" data-act="del-purchase" data-id="'+p.id+'" title="حذف">حذف</button></td></tr>';
  };
- el.innerHTML='<div class="viewhead"><h2>خریدها (حساب خرید)</h2><div class="hactions">'
-  +'<select id="purFilter"><option value="month"'+(purFilter==='month'?' selected':'')+'>این ماه</option><option value="all"'+(purFilter==='all'?' selected':'')+'>همه</option></select>'
-  +'<button class="btn primary" data-act="open-purchase">＋ ثبت خرید جدید</button></div></div>'
+ return '<div class="ledgerhead"><select id="purFilter"><option value="month"'+(purFilter==='month'?' selected':'')+'>این ماه</option><option value="all"'+(purFilter==='all'?' selected':'')+'>همه</option></select></div>'
   +'<div class="table-wrap"><table class="tbl"><thead><tr><th>شماره</th><th>تاریخ</th><th>تأمین‌کننده</th><th>اقلام</th><th>نحوهٔ پرداخت</th><th>مبلغ (تومان)</th><th>فاکتور</th></tr></thead><tbody>'
   +(list.length?list.map(row).join(''):'<tr><td colspan="7">'+empty('خریدی در این بازه ثبت نشده است')+'</td></tr>')
   +'</tbody></table></div>'
-  +'<div class="sumline">جمع بازه: <b class="minus">'+money(salesTotal(list))+'</b> — خریدها به موجودی انبار اضافه می‌شوند و در معین تأمین‌کننده ثبت می‌گردند.</div>';
+  +'<div class="sumline">جمع بازه: <b class="minus">'+money(salesTotal(list))+'</b> در '+fmt(list.length)+' فاکتور خرید</div>';
 }
 
 function renderExpenses(){
  const el=$('#view-expenses');
- const list=db.expenses.filter(e=>expFilter==='all'||inMonth(e.date)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
- el.innerHTML='<div class="viewhead"><h2>هزینه‌ها</h2><div class="hactions">'
-  +'<select id="expFilter"><option value="month"'+(expFilter==='month'?' selected':'')+'>این ماه</option><option value="all"'+(expFilter==='all'?' selected':'')+'>همه</option></select>'
+ el.innerHTML='<div class="viewhead"><h2>ثبت هزینه</h2><div class="hactions">'
   +'<button class="btn primary" data-act="open-expense">＋ ثبت هزینه جدید</button></div></div>'
+  +'<div class="info">💸 در این صفحه فقط <b>ثبت</b> انجام می‌شود؛ هزینه‌های نقدی از صندوق و هزینه‌های چکی از حساب مربوط کسر می‌شوند. فهرست همهٔ هزینه‌های ثبت‌شده در «گزارش‌ها ← دفاتر ثبت‌ها» است.</div>'
+  +'<div class="regpanel">'
+  +'<button class="regcard" data-act="open-expense"><span class="ric">💸</span><b>ثبت هزینه</b><small>اجاره، قبوض، حقوق، حمل‌ونقل و متفرقه — نقدی، نسیه یا چک</small></button>'
+  +'</div>';
+}
+function expensesLedgerHtml(){
+ const list=db.expenses.filter(e=>expFilter==='all'||inMonth(e.date)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+ return '<div class="ledgerhead"><select id="expFilter"><option value="month"'+(expFilter==='month'?' selected':'')+'>این ماه</option><option value="all"'+(expFilter==='all'?' selected':'')+'>همه</option></select></div>'
   +'<div class="table-wrap"><table class="tbl"><thead><tr><th>تاریخ</th><th>دسته</th><th>توضیح</th><th>طرف حساب</th><th>نحوهٔ پرداخت</th><th>مبلغ (تومان)</th><th></th></tr></thead><tbody>'
   +(list.length?list.map(e=>{
    const badge=e.pay==='cash'?'gray':e.pay==='credit'?'amber':'blue';
@@ -1428,7 +1459,7 @@ function renderExpenses(){
    +'<td class="nowrap minus">'+fmt(e.amount)+'</td><td><button class="ibtn" data-act="edit-expense" data-id="'+e.id+'" title="ویرایش">✎</button> <button class="ibtn" data-act="del-expense" data-id="'+e.id+'" title="حذف">🗑</button></td></tr>';
   }).join(''):'<tr><td colspan="7">'+empty('هزینه‌ای در این بازه ثبت نشده است')+'</td></tr>')
   +'</tbody></table></div>'
-  +'<div class="sumline">جمع بازه: <b class="minus">'+money(sum(list.map(e=>e.amount)))+'</b></div>';
+  +'<div class="sumline">جمع بازه: <b class="minus">'+money(sum(list.map(e=>e.amount)))+'</b> در '+fmt(list.length)+' سند هزینه</div>';
 }
 
 function renderProducts(){
@@ -1524,6 +1555,17 @@ function submitParty(){
 /* ---------- مدیریت مالی (دریافت و پرداخت نقدی / چکی) ---------- */
 function renderFinance(){
  const el=$('#view-finance');
+ el.innerHTML='<div class="viewhead"><h2>دریافت و پرداخت</h2><div class="hactions">'
+  +'<button class="btn" data-act="open-payment" data-dir="in">⬇️ دریافت وجه</button>'
+  +'<button class="btn primary" data-act="open-payment" data-dir="out">⬆️ پرداخت وجه</button></div></div>'
+  +'<div class="info">💳 در این صفحه فقط <b>ثبت</b> انجام می‌شود: «دریافت وجه» یعنی پول یا چکی از طرف حساب می‌گیریم (بدهی او کم می‌شود) و «پرداخت وجه» یعنی پول یا چکی به او می‌دهیم؛ مانده طرف حساب بلافاصله به‌روز می‌شود و در صورت برگشت چک، بدهی به‌طور خودکار به حالت قبل برمی‌گردد. اگر روش «چک» انتخاب شود، چک در دفتر چک ثبت می‌شود. فهرست همهٔ دریافت‌ها و پرداخت‌ها در «گزارش‌ها ← دفاتر ثبت‌ها» است.</div>'
+  +'<div class="regpanel">'
+  +'<button class="regcard" data-act="open-payment" data-dir="in"><span class="ric">⬇️</span><b>ثبت دریافت وجه</b><small>نقدی یا چک از طرف حساب — بدهی او کم می‌شود</small></button>'
+  +'<button class="regcard" data-act="open-payment" data-dir="out"><span class="ric">⬆️</span><b>ثبت پرداخت وجه</b><small>نقدی یا چک به طرف حساب — بدهی ما کم می‌شود</small></button>'
+  +'</div>'
+  +'<div class="sumline" style="margin-top:14px">💵 موجودی صندوق: <b>'+tom(cashBalance())+'</b> (نقد + فروش نقدی + چک وصول‌شده − خرید و هزینهٔ نقدی و چک‌های پاس‌شده)</div>';
+}
+function financeLedgerHtml(){
  const all=[...db.payments.map(p=>({kind:'cash',id:p.id,date:p.date,name:p.name,dir:p.dir,amount:p.amount,note:p.note})),
   ...db.cheques.map(c=>({kind:'cheque',id:c.id,date:c.date,name:c.name,dir:c.dir,amount:c.amount,note:c.note,cq:c}))];
  const list=all.filter(x=>finFilter==='all'||inMonth(x.date)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
@@ -1538,20 +1580,16 @@ function renderFinance(){
   +'<td class="nowrap '+(x.dir==='in'?'plus':'minus')+'">'+fmt(x.amount)+'</td>'
   +'<td class="nowrap">'+(x.kind==='cash'?'<button class="btn sm" data-act="edit-payment" data-id="'+x.id+'" title="ویرایش">ویرایش</button> <button class="btn sm" data-act="del-payment" data-id="'+x.id+'">حذف</button>':'<span class="muted small">از دفتر چک</span>')+'</td></tr>';
  };
- el.innerHTML='<div class="viewhead"><h2>دریافت و پرداخت</h2><div class="hactions">'
-  +'<select id="finFilter"><option value="month"'+(finFilter==='month'?' selected':'')+'>این ماه</option><option value="all"'+(finFilter==='all'?' selected':'')+'>همه</option></select>'
-  +'<button class="btn" data-act="open-payment" data-dir="in">⬇️ دریافت وجه</button>'
-  +'<button class="btn primary" data-act="open-payment" data-dir="out">⬆️ پرداخت وجه</button></div></div>'
-  +'<div class="cards">'
+ return '<div class="cards">'
   +card('جمع دریافت‌ها',tom(inT),'از طرف حساب‌ها — در بازهٔ انتخابی','⬇️')
   +card('جمع پرداخت‌ها',tom(outT),'به طرف حساب‌ها — در بازهٔ انتخابی','⬆️')
   +card('موجودی صندوق',tom(cashBalance()),'نقد + فروش نقدی + چک‌های وصول‌شده − خرید و هزینهٔ نقدی و چک‌های پاس‌شده','💵')
   +'</div>'
+  +'<div class="ledgerhead"><select id="finFilter"><option value="month"'+(finFilter==='month'?' selected':'')+'>این ماه</option><option value="all"'+(finFilter==='all'?' selected':'')+'>همه</option></select></div>'
   +'<div class="table-wrap"><table class="tbl"><thead><tr><th>تاریخ</th><th>طرف حساب</th><th>نوع</th><th>روش</th><th>توضیح / وضعیت چک</th><th>مبلغ (تومان)</th><th>عملیات</th></tr></thead><tbody>'
   +(list.length?list.map(row).join(''):'<tr><td colspan="7">'+empty('در این بازه دریافت یا پرداختی ثبت نشده است')+'</td></tr>')
   +'</tbody></table></div>'
-  +'<div class="sumline">در بازهٔ انتخابی: دریافت <b class="plus">'+money(inT)+'</b> — پرداخت <b class="minus">'+money(outT)+'</b> — خالص <b>'+money(inT-outT)+'</b></div>'
-  +'<div class="info" style="margin-top:14px">💡 «دریافت وجه» یعنی پول یا چکی از طرف حساب می‌گیریم (بدهی او کم می‌شود) و «پرداخت وجه» یعنی پول یا چکی به او می‌دهیم. اگر روش «چک» انتخاب شود، چک در دفتر چک ثبت می‌شود؛ مانده طرف حساب بلافاصله به‌روز می‌شود و در صورت برگشت چک، بدهی به‌طور خودکار به حالت قبل برمی‌گردد. حذف فقط برای اقلام نقدی این‌جاست؛ اقلام چکی از «دفتر چک» قابل مدیریت‌اند.</div>';
+  +'<div class="sumline">در بازهٔ انتخابی: دریافت <b class="plus">'+money(inT)+'</b> — پرداخت <b class="minus">'+money(outT)+'</b> — خالص <b>'+money(inT-outT)+'</b></div>';
 }
 /* ---------- چک‌ها ---------- */
 function chequeStatusInfo(c){
@@ -1689,7 +1727,7 @@ function invoiceData(type,id){
 }
 function openInvoice(type,id){
  const d=invoiceData(type,id);if(!d){toast('فاکتور یافت نشد','err');return}
- invoiceRef={type:type,id:id};invBack=type==='sale'?'sales':'purchases';
+ invoiceRef={type:type,id:id};invBack='reports';
  showView('invoice');
 }
 function renderInvoice(){
@@ -2187,7 +2225,16 @@ function renderReports(){
   +svgBars(labels,[{name:'فروش',color:'#10b981',vals:sv},{name:'خرید',color:'#3b82f6',vals:pv},{name:'هزینه‌های جاری',color:'#f59e0b',vals:ev}])
   +'<p class="muted small" style="margin-top:8px">سود بر مبنای بهای تمام‌شدهٔ کالای «فروش‌رفته» محاسبه می‌شود؛ خریدها به موجودی انبار اضافه می‌شوند.</p></div>'
   +'<div class="panel"><h3>پرفروش‌ترین کالاها ('+label+')</h3>'
-  +(top.length?'<div class="list">'+top.map((t,i)=>'<div class="tx"><span class="badge gray">'+fmt(i+1)+'</span><span>'+esc(t.name)+'<small>'+fmt(t.qty)+' عدد فروخته شده</small></span><b>'+fmt(t.rev)+'</b></div>').join('')+'</div>':empty('فروشی در این بازه ثبت نشده است'))+'</div>';
+  +(top.length?'<div class="list">'+top.map((t,i)=>'<div class="tx"><span class="badge gray">'+fmt(i+1)+'</span><span>'+esc(t.name)+'<small>'+fmt(t.qty)+' عدد فروخته شده</small></span><b>'+fmt(t.rev)+'</b></div>').join('')+'</div>':empty('فروشی در این بازه ثبت نشده است'))+'</div>'+ledgerSection();
+}
+
+
+const LEDGER_TABS=[['sales','فاکتورهای فروش'],['purchases','فاکتورهای خرید'],['retsales','برگشت فروش'],['retpurchases','برگشت خرید'],['expenses','هزینه‌ها'],['finance','دریافت و پرداخت'],['banks','گردش بانک‌ها']];
+function ledgerSection(){
+ return '<div class="panel" style="margin-top:16px"><h3>دفاتر ثبت‌ها</h3>'
+  +'<div class="ltabrow">'+LEDGER_TABS.map(t=>'<button class="ltab'+(ledgerTab===t[0]?' on':'')+'" data-act="ledger-tab" data-tab="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>'
+  +'<div id="ledger-box">'+({sales:salesLedgerHtml,purchases:purchasesLedgerHtml,retsales:()=>returnsLedgerHtml('sale'),retpurchases:()=>returnsLedgerHtml('purchase'),expenses:expensesLedgerHtml,finance:financeLedgerHtml,banks:banksLedgerHtml}[ledgerTab]||salesLedgerHtml)()+'</div>'
+  +'</div>';
 }
 
 /* ---------- تنظیمات ---------- */
@@ -2718,9 +2765,17 @@ function submitOpenings(){
 
 /* ---------- برگشت از فروش و خرید (سند مستقل با پیش‌نمایش و چاپ) ---------- */
 const retNoStr=r=>(r.type==='sale'?'بر-':'برخ-')+faDig(r.no);
-const INV_BACK_LABEL={sales:'فروش‌ها',purchases:'خریدها',retsales:'برگشت فروش',retpurchases:'برگشت خرید'};
+const INV_BACK_LABEL={reports:'گزارش‌ها و دفاتر'};
 function renderReturns(type){
  const el=$(type==='sale'?'#view-retsales':'#view-retpurchases');
+ el.innerHTML='<div class="viewhead"><h2>'+(type==='sale'?'ثبت برگشت فروش':'ثبت برگشت خرید')+'</h2><div class="hactions">'
+  +'<button class="btn primary" data-act="open-return" data-type="'+type+'">＋ ثبت برگشت جدید</button></div></div>'
+  +'<div class="info">↩️ در این صفحه فقط <b>ثبت</b> انجام می‌شود؛ برگشت‌ها به‌صورت <b>سند مستقل</b> ثبت و در ریز معین طرف حساب منظور می‌شوند'+(type==='sale'?' (کالای برگشتی به انبار اضافه می‌شود)':' (کالای برگشتی از انبار کسر می‌شود)')+'. فهرست اسناد برگشت و چاپ هر سند در «گزارش‌ها ← دفاتر ثبت‌ها» است.</div>'
+  +'<div class="regpanel">'
+  +'<button class="regcard" data-act="open-return" data-type="'+type+'"><span class="ric">'+(type==='sale'?'↩️':'↪️')+'</span><b>'+(type==='sale'?'ثبت سند برگشت فروش':'ثبت سند برگشت خرید')+'</b><small>با انتخاب کالا، تعداد و قیمت — با شمارهٔ فاکتور مرجع اختیاری</small></button>'
+  +'</div>';
+}
+function returnsLedgerHtml(type){
  const list=(db.returns||[]).filter(r=>r.type===type).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const row=r=>{
   const items=r.items.map(it=>esc(it.name)+' ×'+fmt(it.qty)).join('، ');
@@ -2729,13 +2784,10 @@ function renderReturns(type){
   +'<td class="nowrap"><button class="btn sm primary" data-act="invoice-ret" data-id="'+r.id+'" title="نمایش و چاپ سند برگشت">پیش‌نمایش</button>'
   +'<button class="btn sm" data-act="del-return" data-id="'+r.id+'" title="حذف سند برگشت">حذف</button></td></tr>';
  };
- el.innerHTML='<div class="viewhead"><h2>'+(type==='sale'?'برگشت فروش':'برگشت خرید')+'</h2><div class="hactions">'
-  +'<button class="btn primary" data-act="open-return" data-type="'+type+'">＋ ثبت برگشت جدید</button></div></div>'
-  +'<div class="info">↩️ برگشت‌ها به‌صورت <b>سند مستقل</b> ثبت و در ریز معین طرف حساب منظور می‌شوند'+(type==='sale'?' (کالای برگشتی به انبار اضافه می‌شود)':' (کالای برگشتی از انبار کسر می‌شود)')+'. برای هر سند، «پیش‌نمایش» و چاپ در صفحهٔ خود سند وجود دارد.</div>'
-  +'<div class="table-wrap"><table class="tbl"><thead><tr><th>شماره</th><th>تاریخ</th><th>طرف حساب</th><th>اقلام</th><th>مبلغ (تومان)</th><th>عملیات</th></tr></thead><tbody>'
+ return '<div class="table-wrap"><table class="tbl"><thead><tr><th>شماره</th><th>تاریخ</th><th>طرف حساب</th><th>اقلام</th><th>مبلغ (تومان)</th><th>عملیات</th></tr></thead><tbody>'
   +(list.length?list.map(row).join(''):'<tr><td colspan="6">'+empty('سند برگشتی ثبت نشده است')+'</td></tr>')
   +'</tbody></table></div>'
-  +'<div class="sumline">جمع اسناد برگشت این فهرست: <b>'+money(sum(list.map(r=>r.total)))+'</b> در '+fmt(list.length)+' سند</div>';
+  +'<div class="sumline">جمع اسناد: <b>'+money(sum(list.map(r=>r.total)))+'</b> در '+fmt(list.length)+' سند برگشت</div>';
 }
 function returnNewModal(type){
  if(!db.products.length){toast('اول از بخش «کالاها» کالا ثبت کنید','err');showView('products');return}
@@ -2785,7 +2837,7 @@ function submitReturn2(type){
 }
 function openReturnInvoice(r){
  invoiceRef={type:r.type==='sale'?'ret-sale':'ret-pur',id:r.id};
- invBack=r.type==='sale'?'retsales':'retpurchases';
+ invBack='reports';
  showView('invoice');
 }
 /* ---------- امور بانکی ---------- */
@@ -2802,6 +2854,15 @@ function bankBalance(bid){
 const banksTotal=()=>sum(db.banks.map(b=>bankBalance(b.id)));
 function renderBanks(){
  const el=$('#view-banks');
+ el.innerHTML='<div class="viewhead"><h2>امور بانکی</h2><div class="hactions">'
+  +'<button class="btn" data-act="open-bank">＋ حساب جدید</button></div></div>'
+  +'<div class="info">🏦 این بخش برای <b>حساب‌های بانکی خودتان</b> است: ثبت واریز و برداشت، کارمزد و سود، انتقال بین حساب‌ها و جابه‌جایی نقد با صندوق (موجودی صندوق هم به‌روز می‌شود). 💡 وصول یا پاس شدن چک‌ها را با «واریز/برداشت» در حساب مربوط ثبت کنید تا موجودی بانک با واقعیت یکی بماند. فهرست گردش‌ها در «گزارش‌ها ← دفاتر ثبت‌ها ← گردش بانک‌ها» است.</div>'
+  +'<div class="regpanel">'
+  +(db.banks.length?[['in','⬇️','واریز به حساب','ثبت وصول چک یا واریز نقدی'],['out','⬆️','برداشت از حساب','برداشت نقدی یا پرداخت چک'],['fee','🧾','کارمزد بانکی','کسر کارمزد از حساب'],['interest','📈','سود و بهره','افزودن سود به حساب'],['transfer','↔','انتقال بین حساب‌ها','جابه‌جایی بین دو حساب خودتان'],['from-cash','💵','از صندوق به بانک','انتقال نقد صندوق به بانک'],['to-cash','💵','از بانک به صندوق','برداشت نقدی از بانک']].map(c=>'<button class="regcard" data-act="bank-tx" data-kind="'+c[0]+'"><span class="ric">'+c[1]+'</span><b>'+c[2]+'</b><small>'+c[3]+'</small></button>').join(''):'')
+  +'</div>'
+  +(db.banks.length?'<div class="panel"><h3>حساب‌های من</h3><div class="list">'+db.banks.map(b=>'<div class="tx"><span>🏦 <b>'+esc(b.name)+'</b> — موجودی: <b class="'+(bankBalance(b.id)>=0?'plus':'minus')+'">'+tom(bankBalance(b.id))+'</b></span><span class="nowrap"><button class="btn sm" data-act="open-bank" data-id="'+b.id+'">ویرایش</button><button class="btn sm" data-act="del-bank" data-id="'+b.id+'">حذف</button></span></div>').join('')+'</div></div>':empty('هنوز حساب بانکی نساخته‌اید؛ با «＋ حساب جدید» شروع کنید'));
+}
+function banksLedgerHtml(){
  const list=(db.bankTx||[]).filter(t=>bankFilter==='all'||t.bankId===bankFilter||t.toBankId===bankFilter)
   .sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const bn=id=>{const b=db.banks.find(x=>x.id===id);return b?esc(b.name):'—'};
@@ -2813,19 +2874,7 @@ function renderBanks(){
   +'<td class="nowrap '+amt+'">'+fmt(t.amount)+'</td>'
   +'<td class="nowrap"><button class="ibtn" data-act="edit-bank-tx" data-id="'+t.id+'" title="ویرایش">✎</button> <button class="ibtn" data-act="del-bank-tx" data-id="'+t.id+'" title="حذف">🗑</button></td></tr>';
  };
- el.innerHTML='<div class="viewhead"><h2>امور بانکی</h2><div class="hactions">'
-  +(db.banks.length?'<select id="bankFilterSel"><option value="all">همهٔ حساب‌ها</option>'+db.banks.map(b=>'<option value="'+b.id+'"'+(bankFilter===b.id?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select>':'')
-  +'<button class="btn" data-act="open-bank">＋ حساب جدید</button>'
-  +(db.banks.length?'<button class="btn" data-act="bank-tx" data-kind="in">⬇️ واریز</button>'
-  +'<button class="btn" data-act="bank-tx" data-kind="out">⬆️ برداشت</button>'
-  +'<button class="btn" data-act="bank-tx" data-kind="fee">🧾 کارمزد</button>'
-  +'<button class="btn" data-act="bank-tx" data-kind="interest">📈 سود</button>'
-  +'<button class="btn" data-act="bank-tx" data-kind="transfer">↔ بین حساب‌ها</button>'
-  +'<button class="btn" data-act="bank-tx" data-kind="from-cash">💵 صندوق→بانک</button>'
-  +'<button class="btn" data-act="bank-tx" data-kind="to-cash">💵 بانک→صندوق</button>':'')
-  +'</div></div>'
-  +'<div class="info">🏦 این بخش برای <b>حساب‌های بانکی خودتان</b> است: واریز و برداشت، کارمزد و سود، انتقال بین حساب‌ها و جابه‌جایی نقد با صندوق (موجودی صندوق در داشبورد هم به‌روز می‌شود). 💡 وصول یا پاس شدن چک‌ها را با «واریز/برداشت» در حساب مربوط ثبت کنید تا موجودی بانک با واقعیت یکی بماند.</div>'
-  +(db.banks.length?'<div class="panel"><h3>حساب‌های من</h3><div class="list">'+db.banks.map(b=>'<div class="tx"><span>🏦 <b>'+esc(b.name)+'</b> — موجودی: <b class="'+(bankBalance(b.id)>=0?'plus':'minus')+'">'+tom(bankBalance(b.id))+'</b></span><span class="nowrap"><button class="btn sm" data-act="open-bank" data-id="'+b.id+'">ویرایش</button><button class="btn sm" data-act="del-bank" data-id="'+b.id+'">حذف</button></span></div>').join('')+'</div></div>':empty('هنوز حساب بانکی نساخته‌اید؛ با «＋ حساب جدید» شروع کنید'))
+ return '<div class="ledgerhead"><select id="bankFilterSel"><option value="all">همهٔ حساب‌ها</option>'+db.banks.map(b=>'<option value="'+b.id+'"'+(bankFilter===b.id?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select></div>'
   +'<div class="table-wrap"><table class="tbl"><thead><tr><th>تاریخ</th><th>حساب</th><th>نوع</th><th>شرح</th><th>مبلغ (تومان)</th><th>عملیات</th></tr></thead><tbody>'
   +(list.length?list.map(row).join(''):'<tr><td colspan="6">'+empty('گردشی برای این حساب‌ها ثبت نشده است')+'</td></tr>')+'</tbody></table></div>'
   +'<div class="sumline">جمع موجودی همهٔ حساب‌های بانکی: <b>'+money(banksTotal())+'</b></div>';
@@ -2911,6 +2960,7 @@ document.addEventListener('click',e=>{
   htab:()=>{const tg=t.dataset.tg;
    document.querySelectorAll('#view-dashboard .htab').forEach(b=>b.classList.toggle('on',b===t));
    document.querySelectorAll('#view-dashboard .tilegroup').forEach(s=>s.classList.toggle('hidden',tg!=='-1'&&s.dataset.tg!==tg));},
+  'ledger-tab':()=>{ledgerTab=t.dataset.tab;renderReports()},
   'app-back':()=>{appGoBack();$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show')},
   hamburger:()=>{$('#sidebar').classList.toggle('open');$('#scrim').classList.toggle('show')},
   'open-sale':()=>saleModal(),
@@ -3022,11 +3072,11 @@ document.addEventListener('change',e=>{
   if(iso===null){el.value=jFmt(el.dataset.iso||'');toast('تاریخ نامعتبر است؛ مثال درست: ۱۴۰۵/۰۹/۱۵','err')}
   else{el.dataset.iso=iso;el.value=iso?jFmt(iso):''}
  }
- if(el.id==='salesFilter'){salesFilter=el.value;renderSales()}
- else if(el.id==='bankFilterSel'){bankFilter=el.value;renderBanks()}
+ if(el.id==='salesFilter'){salesFilter=el.value;renderReports()}
+ else if(el.id==='bankFilterSel'){bankFilter=el.value;renderReports()}
  else if(el.id==='paperSel'){db.settings.paper=el.value;applyPrefs();save();toast('اندازهٔ کاغذ چاپ: '+el.value)}
- else if(el.id==='purFilter'){purFilter=el.value;renderPurchases()}
- else if(el.id==='expFilter'){expFilter=el.value;renderExpenses()}
+ else if(el.id==='purFilter'){purFilter=el.value;renderReports()}
+ else if(el.id==='expFilter'){expFilter=el.value;renderReports()}
  else if(el.id==='partiesFilter'){partiesFilter=el.value;renderPartyRows()}
  else if(el.id==='chequeFilter'){chequeFilter=el.value;renderCheques()}
  else if(el.id==='repRange'){reportRange=el.value;renderReports()}
@@ -3034,7 +3084,7 @@ document.addEventListener('change',e=>{
  else if(el.id==='pu-prod'){fillBuy()}
  else if((el.name==='pu-pay'||el.name==='ex-pay')&&$('#cq-fields')){$('#cq-fields').style.display=el.value==='cheque'?'':'none'}
  else if(el.name==='pm-method'&&$('#pm-cheqfields')){$('#pm-cheqfields').style.display=el.value==='cheque'?'':'none'}
- else if(el.id==='finFilter'){finFilter=el.value;renderFinance()}
+ else if(el.id==='finFilter'){finFilter=el.value;renderReports()}
  else if(el.id==='lg-from'||el.id==='lg-to'){ledgerFrom=$('#lg-from').dataset.iso||'';ledgerTo=$('#lg-to').dataset.iso||'';renderLedger()}
 });
 document.addEventListener('input',e=>{if(e.target.id==='partiesSearch'){partiesQuery=e.target.value;renderPartyRows()}});
