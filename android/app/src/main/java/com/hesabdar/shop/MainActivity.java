@@ -142,6 +142,12 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     try {
+                        /* سپر دفاعی: فقط نشانی‌های https از دامنه‌های شناخته‌شدهٔ گیت‌هاب پذیرفته می‌شود */
+                        if (!isTrustedUpdateUrl(url)) {
+                            Toast.makeText(MainActivity.this,
+                                    "نشانی دانلود نسخهٔ جدید معتبر نیست", Toast.LENGTH_LONG).show();
+                            return;
+                        }
                         if (android.os.Build.VERSION.SDK_INT >= 26 &&
                                 !getPackageManager().canRequestPackageInstalls()) {
                             pendingInstallUrl = url;
@@ -222,6 +228,24 @@ public class MainActivity extends Activity {
                     });
                 }
             }).start();
+        }
+    }
+
+    /* فقط نشانی‌های https از دامنه‌های شناخته‌شدهٔ گیت‌هاب برای دانلود نسخهٔ جدید پذیرفته می‌شود؛
+       دفاع در عمق در برابر نشانی نادرست یا دستکاری‌شده‌ای که از صفحه ارسال شود.
+       (DownloadManager خودش ریدایرکت به objects.githubusercontent.com را دنبال می‌کند) */
+    static boolean isTrustedUpdateUrl(String url) {
+        if (url == null) return false;
+        try {
+            Uri u = Uri.parse(url);
+            if (!"https".equals(u.getScheme())) return false;
+            String h = u.getHost();
+            if (h == null) return false;
+            h = h.toLowerCase(java.util.Locale.ROOT);
+            return h.equals("github.com") || h.endsWith(".github.com")
+                    || h.equals("githubusercontent.com") || h.endsWith(".githubusercontent.com");
+        } catch (Exception e) {
+            return false;
         }
     }
 
