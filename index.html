@@ -274,6 +274,11 @@ input::placeholder{color:#7e93b8}
 .empty{color:#8fa5c8}
 #toast{border:1px solid rgba(140,180,255,.3);box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .danger-zone{border-color:rgba(220,90,90,.45)}
+/* گروه‌بندی منو (سایدبار و کاشی‌های خانه) */
+.navgroup{font-size:10.5px;font-weight:700;color:#647d9e;padding:12px 12px 3px;letter-spacing:.3px;border-top:1px dashed rgba(140,180,255,.12);margin-top:6px}
+.tilegroup{margin-bottom:20px}
+.tilegroup h4{position:relative;font-size:13.5px;font-weight:800;color:#cfe0ff;padding-inline-start:11px;margin-bottom:10px}
+.tilegroup h4::before{content:'';position:absolute;inset-inline-start:0;top:4px;bottom:4px;width:3px;border-radius:3px;background:linear-gradient(180deg,#e05038,#22d3ee)}
 /* اسکرول‌بار تیره */
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track{background:transparent}
@@ -720,18 +725,22 @@ window.__VZ={R:"AAEAAAAPAIAAAwBwR0RFRqgcpLkAAW0IAAABqkdQT1PTVhWrAAFutAAAVHpHU1VC
   <div class="brand"><span class="logo">🧾</span><span><b>حسابدار فروشگاه</b><small>نسخهٔ نمونه — امور شخصی</small></span></div>
   <nav>
     <button data-act="nav" data-view="dashboard"><span class="ic">🏠</span> خانه</button>
+    <div class="navgroup">عملیات کالایی</div>
     <button data-act="nav" data-view="sales"><span class="ic">🛒</span> فروش‌ها</button>
     <button data-act="nav" data-view="purchases"><span class="ic">🛍</span> خریدها</button>
     <button data-act="nav" data-view="retsales"><span class="ic">↩️</span> برگشت فروش</button>
     <button data-act="nav" data-view="retpurchases"><span class="ic">↩️</span> برگشت خرید</button>
-    <button data-act="nav" data-view="expenses"><span class="ic">💸</span> هزینه‌ها</button>
     <button data-act="nav" data-view="products"><span class="ic">📦</span> کالاها</button>
-    <button data-act="nav" data-view="parties"><span class="ic">🤝</span> طرف حساب‌ها</button>
-    <button data-act="nav" data-view="finance"><span class="ic">💳</span> مدیریت مالی</button>
-    <button data-act="nav" data-view="cheques"><span class="ic">📝</span> چک‌ها</button>
+    <div class="navgroup">عملیات مالی</div>
+    <button data-act="nav" data-view="finance"><span class="ic">💳</span> دریافت و پرداخت</button>
     <button data-act="nav" data-view="banks"><span class="ic">🏦</span> بانک‌ها</button>
-    <button data-act="nav" data-view="stats"><span class="ic">📊</span> آمار</button>
+    <button data-act="nav" data-view="cheques"><span class="ic">📝</span> چک‌ها</button>
+    <button data-act="nav" data-view="expenses"><span class="ic">💸</span> هزینه‌ها</button>
+    <div class="navgroup">گزارش‌ها و دفترها</div>
+    <button data-act="nav" data-view="parties"><span class="ic">🤝</span> طرف حساب‌ها</button>
     <button data-act="nav" data-view="reports"><span class="ic">📈</span> گزارش‌ها</button>
+    <div class="navgroup">تحلیل</div>
+    <button data-act="nav" data-view="stats"><span class="ic">📊</span> آمار</button>
     <button data-act="nav" data-view="settings"><span class="ic">⚙️</span> تنظیمات</button>
    </nav>
   <div class="sidefoot">داده‌ها فقط در همین مرورگر ذخیره می‌شود.<br>از «تنظیمات» پشتیبان بگیرید.</div>
@@ -864,7 +873,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.0.20';
+const APP_VER='1.0.21';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -1281,22 +1290,28 @@ const MENU_TILES=[
  ['expenses','💸','هزینه‌ها','اجاره، قبوض، حقوق و متفرقه','#ef4444','#dc2626'],
  ['products','📦','کالاها','مدیریت اجناس و موجودی انبار','#0ea5e9','#0284c7'],
  ['parties','🤝','طرف حساب‌ها','مشتری‌ها و تأمین‌کننده‌ها و دفتر معین','#14b8a6','#0d9488'],
- ['finance','💳','مدیریت مالی','دریافت و پرداخت وجه و افتتاحیه','#6366f1','#4f46e5'],
+ ['finance','💳','دریافت و پرداخت','دریافت و پرداخت وجه و افتتاحیهٔ صندوق','#6366f1','#4f46e5'],
  ['cheques','📝','چک‌ها','دفتر چک‌های دریافتی و صادره','#64748b','#475569'],
  ['banks','🏦','بانک‌ها','حساب‌های بانکی، واریز و برداشت','#f97316','#ea580c'],
  ['stats','📊','آمار','فروش، سود، صندوق و روند فروش','#22c55e','#16a34a'],
  ['reports','📈','گزارش‌ها','گزارش ماهانه و سود فروش کالاها','#eab308','#ca8a04'],
  ['settings','⚙️','تنظیمات','فروشگاه، چاپ، پشتیبان‌گیری','#94a3b8','#64748b']];
+const TILE_GROUPS=[
+ ['عملیات کالایی',['sales','purchases','retsales','retpurchases','products']],
+ ['عملیات مالی',['finance','banks','cheques','expenses']],
+ ['گزارش‌ها و دفترها',['parties','reports']],
+ ['تحلیل',['stats']],
+ ['تنظیمات',['settings']]];
 function renderDashboard(){
  const el=$('#view-dashboard');
- const tiles=MENU_TILES.map(t=>'<button class="tile" data-act="nav" data-view="'+t[0]+'"><span class="tile-ic">'+t[1]+'</span><b>'+t[2]+'</b><small>'+t[3]+'</small></button>').join('');
+ const tile=id=>{const t=MENU_TILES.find(x=>x[0]===id);return '<button class="tile" data-act="nav" data-view="'+t[0]+'"><span class="tile-ic">'+t[1]+'</span><b>'+t[2]+'</b><small>'+t[3]+'</small></button>'};
+ const secs=TILE_GROUPS.map(g=>'<div class="tilegroup"><h4>'+g[0]+'</h4><div class="tiles">'+g[1].map(tile).join('')+'</div></div>').join('');
  el.innerHTML='<div class="hero">'
   +'<div class="hero-badge">🧾 سامانهٔ حسابداری فروشگاهی</div>'
   +'<h2>'+esc(db.settings.shopName)+'</h2>'
   +'<p class="hero-date">📅 '+faDate(today())+'</p>'
-  +'<p class="hero-sub">هر بخش را از کاشی‌های زیر باز کنید. آمار، نمودارها و آخرین گردش‌ها در بخش «آمار» جمع شده است و ریز معین هر طرف حساب هم از همان‌جا در دسترس است.</p>'
-  +'</div>'
-  +'<div class="tiles">'+tiles+'</div>';
+  +'<p class="hero-sub">بخش‌ها بر اساس کاربرد دسته‌بندی شده‌اند: عملیات کالایی (خرید، فروش، برگشت‌ها و کالا)، عملیات مالی (دریافت و پرداخت، بانک، چک و هزینه)، دفترها و گزارش‌ها، و تحلیل آماری. کاشی مربوطه را باز کنید.</p>'
+  +'</div>'+secs;
 }
 function renderStats(){
  const el=$('#view-stats');
@@ -1433,7 +1448,7 @@ function renderParties(){
   +paperSel()
   +'<button class="btn primary" data-act="print-parties">🖨 چاپ لیست</button><button class="btn" data-act="pdf-parties">⬇ PDF لیست</button><button class="btn" data-act="jpg-parties">🖼 JPG + اشتراک</button>'
   +'</div>'
-  +'<div class="info" style="margin-top:14px">📘 «بدهکار» گردشی است که به نفع ماست (فروش به او، پرداخت ما به او) و «بستانکار» گردشی است که به نفع اوست (خرید از او، دریافت از او، هزینهٔ متعلق به او). مثبت بودن مانده = طرف حساب به ما بدهکار است؛ منفی بودن = ما بدهکاریم. با «ریز معین» گردش‌ها را ببینید و چاپ کنید؛ با «چاپ لیست»، لیست بدهکارها و بستانکارها به‌صورت جداگانه چاپ می‌شود. دریافت و پرداخت وجه (نقدی یا چک) از منوی «مدیریت مالی» انجام می‌شود.</div>';
+  +'<div class="info" style="margin-top:14px">📘 «بدهکار» گردشی است که به نفع ماست (فروش به او، پرداخت ما به او) و «بستانکار» گردشی است که به نفع اوست (خرید از او، دریافت از او، هزینهٔ متعلق به او). مثبت بودن مانده = طرف حساب به ما بدهکار است؛ منفی بودن = ما بدهکاریم. با «ریز معین» گردش‌ها را ببینید و چاپ کنید؛ با «چاپ لیست»، لیست بدهکارها و بستانکارها به‌صورت جداگانه چاپ می‌شود. دریافت و پرداخت وجه (نقدی یا چک) از منوی «دریافت و پرداخت» در دستهٔ «عملیات مالی» انجام می‌شود.</div>';
  renderPartyRows();
 }
 function renderPartyRows(){
@@ -1510,7 +1525,7 @@ function renderFinance(){
   +'<td class="nowrap '+(x.dir==='in'?'plus':'minus')+'">'+fmt(x.amount)+'</td>'
   +'<td class="nowrap">'+(x.kind==='cash'?'<button class="btn sm" data-act="edit-payment" data-id="'+x.id+'" title="ویرایش">ویرایش</button> <button class="btn sm" data-act="del-payment" data-id="'+x.id+'">حذف</button>':'<span class="muted small">از دفتر چک</span>')+'</td></tr>';
  };
- el.innerHTML='<div class="viewhead"><h2>مدیریت مالی</h2><div class="hactions">'
+ el.innerHTML='<div class="viewhead"><h2>دریافت و پرداخت</h2><div class="hactions">'
   +'<select id="finFilter"><option value="month"'+(finFilter==='month'?' selected':'')+'>این ماه</option><option value="all"'+(finFilter==='all'?' selected':'')+'>همه</option></select>'
   +'<button class="btn" data-act="open-payment" data-dir="in">⬇️ دریافت وجه</button>'
   +'<button class="btn primary" data-act="open-payment" data-dir="out">⬆️ پرداخت وجه</button></div></div>'
