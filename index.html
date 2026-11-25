@@ -53,6 +53,9 @@ main{margin-right:236px;padding:18px 22px 28px;max-width:1160px}
 .drow{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#dbe7ff}
 .drow b{margin-inline-start:auto;white-space:nowrap}
 .ddot{width:10px;height:10px;border-radius:3px;flex:0 0 auto}
+.chqsearch{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.td-sayadi{font-size:10.5px;color:#bcd2f5}
+.homeclock{text-align:center;color:var(--mut);font-size:11.5px;margin-top:14px}
 .welcomecard{max-width:520px;margin:9vh auto 0;text-align:center;background:rgba(18,38,76,.6);border:1px solid rgba(140,180,255,.22);border-radius:18px;padding:28px 22px;color:#eef3ff;display:flex;flex-direction:column;gap:8px;align-items:center}
 .welcomecard .wic{font-size:34px}
 .welcomecard b{font-size:16px}
@@ -929,7 +932,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.0.27';
+const APP_VER='1.0.28';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -1144,10 +1147,10 @@ function seed(){
  payments.push({id:'pm2',name:'خانم محمدی',dir:'in',amount:500000,date:dayISO(2),note:'قسط اول'});
  payments.push({id:'pm3',name:'پخش ایستگاهی بهار',dir:'out',amount:1500000,date:dayISO(2),note:'پرداخت بدهی خرید'});
  /* چک‌ها (حساب چک) */
- cheques.push({id:'c1',dir:'in',name:'آقای رضایی',no:'۱۲۳۴۵۶',bank:'بانک ملی',amount:3000000,date:dayISO(4),due:futureISO(12),status:'open',ref:'',note:''});
- cheques.push({id:'c2',dir:'in',name:'خانم محمدی',no:'۹۹۷۷۲',bank:'بانک سامان',amount:1000000,date:dayISO(22),due:dayISO(2),status:'cleared',clearDate:dayISO(2),ref:'',note:'وصول شد'});
- cheques.push({id:'c3',dir:'in',name:'آقای صادقی',no:'۵۵۳۳۱',bank:'بانک پارسیان',amount:1200000,date:dayISO(18),due:dayISO(5),status:'bounced',bounceDate:dayISO(3),ref:'',note:'برگشت به علت کسری موجودی'});
- cheques.push({id:'c4',dir:'out',name:'پخش گلستان',no:'۴۵۲۱۱۰',bank:'بانک ملت',amount:1500000,date:dayISO(26),due:futureISO(8),status:'open',ref:'purchase:pu4',note:''});
+ cheques.push({id:'c1',dir:'in',name:'آقای رضایی',no:'۱۲۳۴۵۶',sayadi:'6169911234567890',bank:'بانک ملی',amount:3000000,date:dayISO(4),due:futureISO(12),status:'open',ref:'',note:''});
+ cheques.push({id:'c2',dir:'in',name:'خانم محمدی',no:'۹۹۷۷۲',sayadi:'6165022345678901',bank:'بانک سامان',amount:1000000,date:dayISO(22),due:dayISO(2),status:'cleared',clearDate:dayISO(2),ref:'',note:'وصول شد'});
+ cheques.push({id:'c3',dir:'in',name:'آقای صادقی',no:'۵۵۳۳۱',sayadi:'6169053456789012',bank:'بانک پارسیان',amount:1200000,date:dayISO(18),due:dayISO(5),status:'bounced',bounceDate:dayISO(3),ref:'',note:'برگشت به علت کسری موجودی'});
+ cheques.push({id:'c4',dir:'out',name:'پخش گلستان',no:'۴۵۲۱۱۰',sayadi:'6169934567890123',bank:'بانک ملت',amount:1500000,date:dayISO(26),due:futureISO(8),status:'open',ref:'purchase:pu4',note:''});
  cheques.push({id:'c5',dir:'out',name:'آقای حسینی (مالک)',no:'۷۷۱۲۰۵',bank:'بانک ملی',amount:2500000,date:dayISO(3),due:futureISO(3),status:'open',ref:'expense:e1',note:'چک اجاره'});
  /* بانک‌های نمونه */
  const banks=[{id:'b1',name:'بانک ملی — جاری ۴۵۶۷',opening:8000000},{id:'b2',name:'بانک سامان — سپهر ۹۹۱۱',opening:3000000}];
@@ -1299,7 +1302,7 @@ function svgBars(labels,series){
 }
 
 /* ---------- نمایش‌ها ---------- */
-let view='dashboard',cart=[],salesFilter='month',purFilter='month',expFilter='month',finFilter='month',reportRange='month',partiesFilter='all',partiesQuery='',chequeFilter='all',bankFilter='all',chqLedFilter='all',ledgerName='',ledgerFrom='',ledgerTo='',invoiceRef=null,invBack='reports';
+let view='dashboard',cart=[],salesFilter='month',purFilter='month',expFilter='month',finFilter='month',reportRange='month',partiesFilter='all',partiesQuery='',chequeFilter='all',bankFilter='all',chqLedFilter='all',chqQ={no:'',sayadi:'',date:''},chqLedQ={no:'',sayadi:'',date:''},ledgerName='',ledgerFrom='',ledgerTo='',invoiceRef=null,invBack='reports';
 let ledgerTab='sales';
 const KIND={sale:['green','فروش'],purchase:['blue','خرید'],expense:['red','هزینه'],receipt:['green','دریافت'],payment:['amber','پرداخت'],cheque:['gray','چک'],bounce:['red','برگشت چک'],opening:['amber','افتتاحیه'],'sale-return':['amber','برگشت فروش'],'purchase-return':['blue','برگشت خرید']};
 const NAV_GROUPS=[
@@ -1391,8 +1394,18 @@ const TILE_GROUPS=[
  ['تنظیمات',['settings']]];
 function renderDashboard(){
  const el=$('#view-dashboard');
- el.innerHTML='<div class="welcomecard"><div class="wic">🧾</div><b>سامانهٔ حسابداری فروشگاهی</b>'
-  +'<small>هر بخشی که لازم دارید در نوار بالای صفحه هست: ثبت فروش و خرید، برگشت‌ها، هزینه، دریافت و پرداخت، بانک، چک، کالاها، طرف حساب‌ها، گزارش‌ها و تنظیمات.</small></div>';
+ el.innerHTML='<div class="welcomecard"><div class="wic">🧾</div><b>سامانهٔ حسابداری فروشگاهی</b></div>'
+  +'<div class="homeclock" id="homeclock"></div>';
+ tickHomeClock();
+}
+function tickHomeClock(){
+ const e=$('#homeclock');if(!e)return;
+ const now=new Date();
+ const pt=new Intl.DateTimeFormat('fa-IR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).formatToParts(now);
+ const gp=t=>(pt.find(x=>x.type===t)||{}).value||'';
+ const d=gp('weekday')+' '+gp('day')+' '+gp('month')+' '+gp('year');
+ const t=new Intl.DateTimeFormat('fa-IR',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(now);
+ e.textContent='📅 '+d+'  ·  🕐 '+t;
 }
 function renderStats(){
  const el=$('#view-stats');
@@ -1412,8 +1425,10 @@ function renderStats(){
  const lowHtml=low.length?'<div class="list">'+low.map(p=>'<div class="tx"><span>📦 '+esc(p.name)+'</span><b class="minus">'+fmt(p.stock)+' عدد</b></div>').join('')+'</div>':empty('موجودی همهٔ کالاها کافی است ✅');
  const days=[...Array(7)].map((_,i)=>dayISO(6-i));
  const vals=days.map(d=>salesTotal(db.sales.filter(s=>s.date===d)));
- el.innerHTML=
-  '<div class="info">🧪 این یک <b>نسخهٔ نمونه</b> با داده‌های آزمایشی است؛ همهٔ اطلاعات فقط در مرورگر همین دستگاه ذخیره می‌شود. حساب خرید، چک، معین طرف حساب‌ها، فاکتور و چاپ فعال است؛ تاریخ‌ها شمسی است و ظاهر و کاغذ چاپ از «تنظیمات» قابل تغییر است.</div>'
+ el.innerHTML='<div class="viewhead"><h2>آمارها</h2><div class="hactions"><select id="repRange">'
+  +'<option value="month"'+(reportRange==='month'?' selected':'')+'>این ماه</option>'
+  +'<option value="prev"'+(reportRange==='prev'?' selected':'')+'>ماه قبل</option>'
+  +'<option value="all"'+(reportRange==='all'?' selected':'')+'>کل دوره</option></select></div></div>'
  +'<div class="cards">'
  +card('فروش امروز',tom(salesTotal(ts)),fmt(ts.length)+' فاکتور امروز','🧾')
  +card('فروش این ماه',tom(salesTotal(ms)),'','📈')
@@ -1430,7 +1445,34 @@ function renderStats(){
  +'<div class="grid2"><div class="panel"><h3>آخرین تراکنش‌ها</h3>'+txHtml+'</div>'
  +'<div class="panel"><h3>هشدار موجودی</h3>'+lowHtml+'</div></div>'
  +'<div class="panel"><h3>روند فروش ۷ روز اخیر</h3>'+svgBars(days.map(d=>faWeekday(d)),[{name:'فروش',color:'#10b981',vals}])+'</div>'
- +statsCharts();
+  +statsCharts()
+  +profitAndTopPanels();
+}
+function profitAndTopPanels(){
+ let salesL,purL,expL,label;
+ if(reportRange==='month'){salesL=monthSales();purL=monthPurchases();expL=monthExpenses();label='این ماه'}
+ else if(reportRange==='prev'){const k=prevMonthKey();
+  salesL=db.sales.filter(s=>jalaliKey(s.date)===k);purL=db.purchases.filter(p=>jalaliKey(p.date)===k);expL=db.expenses.filter(e=>jalaliKey(e.date)===k);label='ماه قبل'}
+ else{salesL=db.sales;purL=db.purchases;expL=db.expenses;label='کل دوره'}
+ const rev=salesTotal(salesL),pur=salesTotal(purL),op=sum(expL.map(e=>e.amount));
+ const cogs=sum(salesL.flatMap(s=>s.items.map(it=>it.cost*it.qty)));
+ const gross=rev-cogs,net=gross-op;
+ const invVal=sum(db.products.filter(p=>p.stock>0).map(p=>p.stock*p.buy));
+ const realProfit=rev-pur-op+invVal;
+ const agg={};
+ salesL.forEach(s=>s.items.forEach(it=>{if(!agg[it.pid])agg[it.pid]={name:it.name,qty:0,rev:0};agg[it.pid].qty+=it.qty;agg[it.pid].rev+=it.price*it.qty}));
+ const top=Object.values(agg).sort((a,b)=>b.rev-a.rev).slice(0,5);
+ return '<div class="panel"><h3>سود واقعی بر مبنای خرید و موجودی انبار ('+label+')</h3>'
+  +'<div class="table-wrap"><table class="tbl"><thead><tr><th>شرح</th><th style="width:170px">مبلغ (تومان)</th><th>توضیح</th></tr></thead><tbody>'
+  +'<tr><td>فروش '+label+'</td><td class="nowrap">'+fmt(rev)+'</td><td class="muted">جمع همهٔ فاکتورهای فروش در بازه</td></tr>'
+  +'<tr><td>− خرید '+label+'</td><td class="nowrap">'+fmt(pur)+'</td><td class="muted">جمع فاکتورهای خرید در بازه</td></tr>'
+  +'<tr><td>− هزینه‌های جاری</td><td class="nowrap">'+fmt(op)+'</td><td class="muted">اجاره، قبوض، حقوق و…</td></tr>'
+  +'<tr><td>+ ارزش موجودی انبار (به قیمت خرید)</td><td class="nowrap">'+fmt(invVal)+'</td><td class="muted">کالای خریده‌شده که هنوز فروخته نشده — موجودی همین لحظه</td></tr>'
+  +'<tr><td><b>= سود واقعی</b></td><td class="nowrap"><b>'+fmt(realProfit)+'</b></td><td class="muted">سود خالص دفتری همین بازه: '+fmt(net)+' تومان — حاشیهٔ سود واقعی: '+(rev+invVal>0?Math.round((realProfit/(rev+invVal))*100):0)+'٪</td></tr>'
+  +'</tbody></table></div>'
+  +'<p class="muted small" style="margin-top:8px">سود واقعی = فروش − خرید − هزینه‌ها + ارزش انبار پایان دوره؛ تصویر واقعی دارایی را نشان می‌دهد.</p></div>'
+  +'<div class="panel"><h3>پرفروش‌ترین کالاها ('+label+')</h3>'
+  +(top.length?'<div class="list">'+top.map((t,i)=>'<div class="tx"><span class="badge gray">'+fmt(i+1)+'</span><span>'+esc(t.name)+'<small>'+fmt(t.qty)+' عدد فروخته شده</small></span><b>'+fmt(t.rev)+'</b></div>').join('')+'</div>':empty('فروشی در این بازه ثبت نشده است'))+'</div>';
 }
 function svgDonut(items){
  const tot=sum(items.map(x=>Math.max(0,x.v)));
@@ -1464,7 +1506,7 @@ function renderSales(){
  const el=$('#view-sales');
  el.innerHTML='<div class="viewhead"><h2>ثبت فروش</h2><div class="hactions">'
   +'<button class="btn primary" data-act="open-sale">＋ ثبت فاکتور فروش</button></div></div>'
-  +'<div class="info">🛒 در این صفحه فقط <b>ثبت</b> انجام می‌شود؛ پس از ثبت، اقلام از انبار کسر و در حساب مشتری منظور می‌شود. فهرست همهٔ فاکتورهای فروش، پیش‌نمایش و چاپ، ویرایش و حذف در «گزارش‌ها ← دفاتر ثبت‌ها» در دسترس است.</div>'
+  
   +'<div class="regpanel">'
   +'<button class="regcard" data-act="open-sale"><span class="ric">🧾</span><b>ثبت فاکتور فروش</b><small>نقدی یا نسیه، چند قلمی با محاسبهٔ خودکار مبلغ و سود</small></button>'
   +'</div>';
@@ -1494,7 +1536,7 @@ function renderPurchases(){
  const el=$('#view-purchases');
  el.innerHTML='<div class="viewhead"><h2>ثبت خرید</h2><div class="hactions">'
   +'<button class="btn primary" data-act="open-purchase">＋ ثبت فاکتور خرید</button></div></div>'
-  +'<div class="info">🛍 در این صفحه فقط <b>ثبت</b> انجام می‌شود؛ خریدها به موجودی انبار اضافه می‌شوند و در معین تأمین‌کننده ثبت می‌گردند. فهرست همهٔ فاکتورهای خرید در «گزارش‌ها ← دفاتر ثبت‌ها» است.</div>'
+  
   +'<div class="regpanel">'
   +'<button class="regcard" data-act="open-purchase"><span class="ric">🧾</span><b>ثبت فاکتور خرید</b><small>نقدی، نسیه یا با چک — با افزودن خودکار به انبار</small></button>'
   +'</div>';
@@ -1524,7 +1566,7 @@ function renderExpenses(){
  const el=$('#view-expenses');
  el.innerHTML='<div class="viewhead"><h2>ثبت هزینه</h2><div class="hactions">'
   +'<button class="btn primary" data-act="open-expense">＋ ثبت هزینه جدید</button></div></div>'
-  +'<div class="info">💸 در این صفحه فقط <b>ثبت</b> انجام می‌شود؛ هزینه‌های نقدی از صندوق و هزینه‌های چکی از حساب مربوط کسر می‌شوند. فهرست همهٔ هزینه‌های ثبت‌شده در «گزارش‌ها ← دفاتر ثبت‌ها» است.</div>'
+  
   +'<div class="regpanel">'
   +'<button class="regcard" data-act="open-expense"><span class="ric">💸</span><b>ثبت هزینه</b><small>اجاره، قبوض، حقوق، حمل‌ونقل و متفرقه — نقدی، نسیه یا چک</small></button>'
   +'</div>';
@@ -1573,7 +1615,7 @@ function renderParties(){
   +paperSel()
   +'<button class="btn primary" data-act="print-parties">🖨 چاپ لیست</button><button class="btn" data-act="pdf-parties">⬇ PDF لیست</button><button class="btn" data-act="jpg-parties">🖼 JPG + اشتراک</button>'
   +'</div>'
-  +'<div class="info" style="margin-top:14px">📘 «بدهکار» گردشی است که به نفع ماست (فروش به او، پرداخت ما به او) و «بستانکار» گردشی است که به نفع اوست (خرید از او، دریافت از او، هزینهٔ متعلق به او). مثبت بودن مانده = طرف حساب به ما بدهکار است؛ منفی بودن = ما بدهکاریم. با «ریز معین» گردش‌ها را ببینید و چاپ کنید؛ با «چاپ لیست»، لیست بدهکارها و بستانکارها به‌صورت جداگانه چاپ می‌شود. دریافت و پرداخت وجه (نقدی یا چک) از منوی «دریافت و پرداخت» در دستهٔ «عملیات مالی» انجام می‌شود.</div>';
+  ;
  renderPartyRows();
 }
 function renderPartyRows(){
@@ -1639,7 +1681,7 @@ function renderFinance(){
  el.innerHTML='<div class="viewhead"><h2>دریافت و پرداخت</h2><div class="hactions">'
   +'<button class="btn" data-act="open-payment" data-dir="in">⬇️ دریافت وجه</button>'
   +'<button class="btn primary" data-act="open-payment" data-dir="out">⬆️ پرداخت وجه</button></div></div>'
-  +'<div class="info">💳 در این صفحه فقط <b>ثبت</b> انجام می‌شود: «دریافت وجه» یعنی پول یا چکی از طرف حساب می‌گیریم (بدهی او کم می‌شود) و «پرداخت وجه» یعنی پول یا چکی به او می‌دهیم؛ مانده طرف حساب بلافاصله به‌روز می‌شود و در صورت برگشت چک، بدهی به‌طور خودکار به حالت قبل برمی‌گردد. اگر روش «چک» انتخاب شود، چک در دفتر چک ثبت می‌شود. فهرست همهٔ دریافت‌ها و پرداخت‌ها در «گزارش‌ها ← دفاتر ثبت‌ها» است.</div>'
+  
   +'<div class="regpanel">'
   +'<button class="regcard" data-act="open-payment" data-dir="in"><span class="ric">⬇️</span><b>ثبت دریافت وجه</b><small>نقدی یا چک از طرف حساب — بدهی او کم می‌شود</small></button>'
   +'<button class="regcard" data-act="open-payment" data-dir="out"><span class="ric">⬆️</span><b>ثبت پرداخت وجه</b><small>نقدی یا چک به طرف حساب — بدهی ما کم می‌شود</small></button>'
@@ -1681,8 +1723,8 @@ function chequeStatusInfo(c){
 }
 function renderCheques(){
  const el=$('#view-cheques');
- const list=db.cheques.filter(c=>
-  chequeFilter==='all'||(chequeFilter==='in'&&c.dir==='in')||(chequeFilter==='out'&&c.dir==='out')||(chequeFilter==='open'&&c.status==='open')||(chequeFilter==='bounced'&&c.status==='bounced')
+ const list=db.cheques.filter(c=>chqSearch(c,chqQ)&&
+  (chequeFilter==='all'||(chequeFilter==='in'&&c.dir==='in')||(chequeFilter==='out'&&c.dir==='out')||(chequeFilter==='open'&&c.status==='open')||(chequeFilter==='bounced'&&c.status==='bounced'))
  ).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const openIn=db.cheques.filter(c=>c.dir==='in'&&c.status==='open');
  const openOut=db.cheques.filter(c=>c.dir==='out'&&c.status==='open');
@@ -1694,7 +1736,7 @@ function renderCheques(){
   if(c.status==='bounced')acts+='<button class="btn sm" data-act="cheque-reopen" data-id="'+c.id+'">بازگشت به جریان</button> ';
   if(c.status==='open'&&!c.ref)acts+='<button class="ibtn" data-act="edit-cheque" data-id="'+c.id+'" title="ویرایش">✎</button> <button class="ibtn" data-act="del-cheque" data-id="'+c.id+'" title="حذف">🗑</button>';
   return '<tr><td><span class="badge '+(c.dir==='in'?'green':'blue')+'">'+(c.dir==='in'?'دریافتی':'صادره')+'</span></td>'
-  +'<td class="nowrap">'+esc(c.no||'—')+'</td><td>'+esc(c.bank||'—')+'</td><td>'+esc(c.name)+'</td>'
+  +'<td class="nowrap td-sayadi">'+esc(c.no||'—')+'</td><td class="nowrap td-sayadi">'+esc(c.sayadi||'—')+'</td><td>'+esc(c.bank||'—')+'</td><td>'+esc(c.name)+'</td>'
   +'<td class="nowrap">'+fmt(c.amount)+'</td><td class="nowrap">'+faDate(c.date)+'</td><td class="nowrap">'+faDate(c.due)+'</td>'
   +'<td><span class="badge '+st[0]+'">'+st[1]+'</span>'+(c.clearDate&&c.status!=='open'&&c.status!=='bounced'?'<br><small class="muted">'+faDate(c.clearDate)+'</small>':'')+'</td>'
   +'<td class="nowrap">'+(acts||'—')+'</td></tr>';
@@ -1709,8 +1751,9 @@ function renderCheques(){
   +card('چک‌های دریافتی در جریان',tom(sum(openIn.map(c=>c.amount))),fmt(openIn.length)+' فقره — بعد از وصول به صندوق اضافه می‌شود','🧮')
   +card('چک‌های صادره در جریان',tom(sum(openOut.map(c=>c.amount))),fmt(openOut.length)+' فقره — بعد از پاس شدن از صندوق کسر می‌شود','📝')
   +'</div>'
-  +'<div class="table-wrap"><table class="tbl"><thead><tr><th>نوع</th><th>شماره چک</th><th>بانک</th><th>طرف حساب</th><th>مبلغ</th><th>تاریخ ثبت</th><th>سررسید</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'
-  +(list.length?list.map(row).join(''):'<tr><td colspan="9">'+empty('چکی ثبت نشده است')+'</td></tr>')
+  +chqSearchBox('chqS-')
+  +'<div class="table-wrap"><table class="tbl"><thead><tr><th>نوع</th><th>شماره چک</th><th>صیادی</th><th>بانک</th><th>طرف حساب</th><th>مبلغ</th><th>تاریخ ثبت</th><th>سررسید</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'
+  +(list.length?list.map(row).join(''):'<tr><td colspan="10">'+empty('چکی ثبت نشده است')+'</td></tr>')
   +'</tbody></table></div>'
   +'<div class="sumline">دریافت چک، بدهی طرف حساب را همان موقع بستانکار می‌کند. «وصول/پاس» تاریخ واقعی را از شما می‌پرسد؛ «🎯 راس‌گیری» چک را با مبلغ و تاریخ صورت‌حساب بانک تطبیق می‌دهد؛ «چاپ دفتر چک» به تفکیک صادره و وارده و مرتب بر اساس سررسید چاپ می‌کند.</div>';
 }
@@ -2262,70 +2305,45 @@ function imgExport(fname){
 /* ---------- گزارش‌ها ---------- */
 function renderReports(){
  const el=$('#view-reports');
- let salesL,purL,expL,label;
- if(reportRange==='month'){salesL=monthSales();purL=monthPurchases();expL=monthExpenses();label='این ماه'}
- else if(reportRange==='prev'){const k=prevMonthKey();
-  salesL=db.sales.filter(s=>jalaliKey(s.date)===k);purL=db.purchases.filter(p=>jalaliKey(p.date)===k);expL=db.expenses.filter(e=>jalaliKey(e.date)===k);label='ماه قبل'}
- else{salesL=db.sales;purL=db.purchases;expL=db.expenses;label='کل دوره'}
- const rev=salesTotal(salesL),pur=salesTotal(purL),op=sum(expL.map(e=>e.amount));
- const cogs=sum(salesL.flatMap(s=>s.items.map(it=>it.cost*it.qty)));
- const gross=rev-cogs,net=gross-op;
- const pct=rev>0?Math.round(net/rev*100):0;
- const invVal=sum(db.products.filter(p=>p.stock>0).map(p=>p.stock*p.buy));
- const realProfit=rev-pur-op+invVal;
- const agg={};
- salesL.forEach(s=>s.items.forEach(it=>{if(!agg[it.pid])agg[it.pid]={name:it.name,qty:0,rev:0};agg[it.pid].qty+=it.qty;agg[it.pid].rev+=it.price*it.qty}));
- const top=Object.values(agg).sort((a,b)=>b.rev-a.rev).slice(0,5);
- const keys=[],labels=[];
- for(let i=5;i>=0;i--){const d=new Date();d.setDate(15);d.setMonth(d.getMonth()-i);const k=jalaliKey(isoOf(d));keys.push(k);labels.push(faMonth(isoOf(d)))}
- const sv=keys.map(k=>salesTotal(db.sales.filter(s=>jalaliKey(s.date)===k)));
- const pv=keys.map(k=>salesTotal(db.purchases.filter(p=>jalaliKey(p.date)===k)));
- const ev=keys.map(k=>sum(db.expenses.filter(e=>jalaliKey(e.date)===k).map(e=>e.amount)));
- el.innerHTML='<div class="viewhead"><h2>گزارش‌ها</h2><div class="hactions"><select id="repRange">'
-  +'<option value="month"'+(reportRange==='month'?' selected':'')+'>این ماه</option>'
-  +'<option value="prev"'+(reportRange==='prev'?' selected':'')+'>ماه قبل</option>'
-  +'<option value="all"'+(reportRange==='all'?' selected':'')+'>کل دوره</option></select></div></div>'
-  +'<div class="cards">'
-  +card('فروش '+label,tom(rev),'','🛒')
-  +card('خرید '+label,tom(pur),'به انبار اضافه شده','🛍')
-  +card('سود ناویژه',tom(gross),'فروش − بهای کالای فروش‌رفته ('+fmt(cogs)+')','📈')
-  +card('هزینه‌های جاری',tom(op),'اجاره، قبوض، حقوق و…','💸')
-  +card('سود خالص',tom(net),'سود ناویژه − هزینه‌ها','💚')
-  +card('حاشیه سود خالص',fmt(pct)+'٪','سود خالص ÷ فروش','🎯')
-  +'</div>'
-  +'<div class="panel"><h3>سود واقعی بر مبنای خرید و موجودی انبار ('+label+')</h3>'
-  +'<div class="table-wrap"><table class="tbl"><thead><tr><th>شرح</th><th style="width:170px">مبلغ (تومان)</th><th>توضیح</th></tr></thead><tbody>'
-  +'<tr><td>فروش '+label+'</td><td class="nowrap">'+fmt(rev)+'</td><td class="muted">جمع همهٔ فاکتورهای فروش در بازه</td></tr>'
-  +'<tr><td>− خرید '+label+'</td><td class="nowrap">'+fmt(pur)+'</td><td class="muted">جمع فاکتورهای خرید در بازه</td></tr>'
-  +'<tr><td>− هزینه‌های جاری</td><td class="nowrap">'+fmt(op)+'</td><td class="muted">اجاره، قبوض، حقوق و…</td></tr>'
-  +'<tr><td>+ ارزش موجودی انبار (به قیمت خرید)</td><td class="nowrap">'+fmt(invVal)+'</td><td class="muted">کالای خریده‌شده که هنوز فروخته نشده — موجودی همین لحظه</td></tr>'
-  +'<tr><td><b>= سود واقعی</b></td><td class="nowrap"><b>'+fmt(realProfit)+'</b></td><td class="muted">سود خالص دفتری همین بازه: '+fmt(net)+' تومان — حاشیهٔ سود واقعی: '+(rev+invVal>0?Math.round((realProfit/(rev+invVal))*100):0)+'٪</td></tr>'
-  +'</tbody></table></div>'
-  +'<p class="muted small" style="margin-top:8px">سود واقعی = فروش − خرید − هزینه‌ها + ارزش انبار پایان دوره. سود دفتری (کارت‌های بالا) فقط کالای «فروش‌رفته» را لحاظ می‌کند؛ این گزارش بخشی از پول شما که در انبار مانده است را هم به سود اضافه می‌کند تا تصویر واقعی دارایی مشخص شود. توجه: ارزش انبار همیشه «همین لحظه» است، حتی برای بازهٔ «ماه قبل».</p></div>'
-  +'<div class="panel"><h3>مقایسهٔ فروش، خرید و هزینه در ۶ ماه اخیر</h3>'
-  +svgBars(labels,[{name:'فروش',color:'#10b981',vals:sv},{name:'خرید',color:'#3b82f6',vals:pv},{name:'هزینه‌های جاری',color:'#f59e0b',vals:ev}])
-  +'<p class="muted small" style="margin-top:8px">سود بر مبنای بهای تمام‌شدهٔ کالای «فروش‌رفته» محاسبه می‌شود؛ خریدها به موجودی انبار اضافه می‌شوند.</p></div>'
-  +'<div class="panel"><h3>پرفروش‌ترین کالاها ('+label+')</h3>'
-  +(top.length?'<div class="list">'+top.map((t,i)=>'<div class="tx"><span class="badge gray">'+fmt(i+1)+'</span><span>'+esc(t.name)+'<small>'+fmt(t.qty)+' عدد فروخته شده</small></span><b>'+fmt(t.rev)+'</b></div>').join('')+'</div>':empty('فروشی در این بازه ثبت نشده است'))+'</div>'+ledgerSection();
+ const lt=LEDGER_TABS.find(x=>x[0]===ledgerTab)||LEDGER_TABS[0];
+ el.innerHTML='<div class="viewhead"><h2>'+lt[1]+'</h2></div>'+ledgerSection();
 }
 
 
 const LEDGER_TABS=[['sales','فاکتورهای فروش'],['purchases','فاکتورهای خرید'],['retsales','برگشت فروش'],['retpurchases','برگشت خرید'],['expenses','هزینه‌ها'],['finance','دریافت و پرداخت'],['banks','گردش بانک‌ها'],['cheques','چک‌ها']];
+function chqSearch(c,Q){
+ const g=q=>toEn((q||'').trim());
+ const no=g(Q.no),sy=g(Q.sayadi),dt=g(Q.date);
+ if(no&&toEn(c.no||'').indexOf(no)<0)return false;
+ if(sy&&toEn(c.sayadi||'').indexOf(sy)<0)return false;
+ if(dt){const hay=[jFmt(c.date),jFmt(c.due),faDate(c.date),faDate(c.due)].map(x=>toEn((x||'').replace(/[\u200c\u200f]/g,' ')));
+  if(!hay.some(h=>h.indexOf(dt)>=0))return false}
+ return true;
+}
+function chqSearchBox(pfx){
+ const Q=pfx==='chqL-'?chqLedQ:chqQ;
+ return '<div class="chqsearch">'
+  +'<div><label>جستجوی شماره چک</label><input type="text" id="'+pfx+'no" data-q="no" value="'+esc(Q.no||'')+'" placeholder="شماره سریال چک"></div>'
+  +'<div><label>جستجوی شماره صیادی</label><input type="text" id="'+pfx+'sayadi" data-q="sayadi" inputmode="numeric" value="'+esc(Q.sayadi||'')+'" placeholder="۱۶ رقم صیادی"></div>'
+  +'<div><label>جستجوی تاریخ</label><input type="text" id="'+pfx+'date" data-q="date" value="'+esc(Q.date||'')+'" placeholder="۱۴۰۵/۰۹/۱۵ یا نام ماه"></div>'
+  +'</div>';
+}
 function chqSt(c){if(c.status==='open')return c.dir==='in'?['amber','در جریان وصول']:['amber','در جریان پاس'];if(c.status==='cleared')return c.dir==='in'?['green','وصول شد']:['green','پاس شد'];return ['red','برگشتی']}
 function chequeLedgerHtml(){
- const list=db.cheques.filter(c=>chqLedFilter==='all'||(chqLedFilter==='in'&&c.dir==='in')||(chqLedFilter==='out'&&c.dir==='out')||(chqLedFilter==='open'&&c.status==='open')||(chqLedFilter==='bounced'&&c.status==='bounced')).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+ const list=db.cheques.filter(c=>chqSearch(c,chqLedQ)&&(chqLedFilter==='all'||(chqLedFilter==='in'&&c.dir==='in')||(chqLedFilter==='out'&&c.dir==='out')||(chqLedFilter==='open'&&c.status==='open')||(chqLedFilter==='bounced'&&c.status==='bounced'))).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
  const sIn=sum(list.filter(c=>c.dir==='in').map(c=>c.amount)),sOut=sum(list.filter(c=>c.dir==='out').map(c=>c.amount));
  return '<div class="ledgerhead"><select id="chqLedFilter"><option value="all"'+(chqLedFilter==='all'?' selected':'')+'>همه</option><option value="in"'+(chqLedFilter==='in'?' selected':'')+'>دریافتی</option><option value="out"'+(chqLedFilter==='out'?' selected':'')+'>صادره</option><option value="open"'+(chqLedFilter==='open'?' selected':'')+'>در جریان</option><option value="bounced"'+(chqLedFilter==='bounced'?' selected':'')+'>برگشتی</option></select>'
   +'<span class="muted" style="font-size:12px">جمع دریافتی: <b class="plus">'+tom(sIn)+'</b> — جمع صادره: <b class="minus">'+tom(sOut)+'</b></span></div>'
-  +'<div class="table-wrap"><table class="tbl"><thead><tr><th>نوع</th><th>تاریخ ثبت</th><th>طرف حساب</th><th>بانک</th><th>شماره</th><th>سررسید</th><th>وضعیت</th><th>مبلغ (تومان)</th></tr></thead><tbody>'
+  +chqSearchBox('chqL-')
+  +'<div class="table-wrap"><table class="tbl"><thead><tr><th>نوع</th><th>تاریخ ثبت</th><th>طرف حساب</th><th>بانک</th><th>شماره</th><th>صیادی</th><th>سررسید</th><th>وضعیت</th><th>مبلغ (تومان)</th></tr></thead><tbody>'
   +(list.length?list.map(c=>{const st=chqSt(c);
-   return '<tr><td><span class="badge '+(c.dir==='in'?'green':'blue')+'">'+(c.dir==='in'?'دریافتی':'صادره')+'</span></td><td class="nowrap">'+faDate(c.date)+'</td><td>'+esc(c.name)+'</td><td>'+esc(c.bank)+'</td><td class="nowrap">'+esc(c.no||'—')+'</td><td class="nowrap">'+faDate(c.due)+'</td><td><span class="badge '+st[0]+'">'+st[1]+'</span></td><td class="nowrap '+(c.dir==='in'?'plus':'minus')+'">'+fmt(c.amount)+'</td></tr>';
-  }).join(''):'<tr><td colspan="8">'+empty('چکی در این بازه ثبت نشده است')+'</td></tr>')
+   return '<tr><td><span class="badge '+(c.dir==='in'?'green':'blue')+'">'+(c.dir==='in'?'دریافتی':'صادره')+'</span></td><td class="nowrap">'+faDate(c.date)+'</td><td>'+esc(c.name)+'</td><td>'+esc(c.bank)+'</td><td class="nowrap">'+esc(c.no||'—')+'</td><td class="nowrap td-sayadi">'+esc(c.sayadi||'—')+'</td><td class="nowrap">'+faDate(c.due)+'</td><td><span class="badge '+st[0]+'">'+st[1]+'</span></td><td class="nowrap '+(c.dir==='in'?'plus':'minus')+'">'+fmt(c.amount)+'</td></tr>';
+  }).join(''):'<tr><td colspan="9">'+empty('چکی در این بازه ثبت نشده است')+'</td></tr>')
   +'</tbody></table></div>';
 }
 function ledgerSection(){
- return '<div class="panel" style="margin-top:16px"><h3>دفاتر ثبت‌ها</h3>'
-  +'<div class="ltabrow">'+LEDGER_TABS.map(t=>'<button class="ltab'+(ledgerTab===t[0]?' on':'')+'" data-act="ledger-tab" data-tab="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>'
+ const lt=LEDGER_TABS.find(x=>x[0]===ledgerTab)||LEDGER_TABS[0];
+ return '<div class="panel" style="margin-top:16px"><h3>'+lt[1]+'</h3>'
   +'<div id="ledger-box">'+({sales:salesLedgerHtml,purchases:purchasesLedgerHtml,retsales:()=>returnsLedgerHtml('sale'),retpurchases:()=>returnsLedgerHtml('purchase'),expenses:expensesLedgerHtml,finance:financeLedgerHtml,banks:banksLedgerHtml,cheques:chequeLedgerHtml}[ledgerTab]||salesLedgerHtml)()+'</div>'
   +'</div>';
 }
@@ -2752,6 +2770,7 @@ function chequeModal(editId){
  +(ps.length?partiesDatalist():'')
  +'<div class="frow2"><div><label>شماره چک</label><input type="text" id="sc-no" value="'+(c0?esc(c0.no||''):'')+'" placeholder="اختیاری"></div>'
  +'<div><label>بانک</label><input type="text" id="sc-bank" value="'+(c0?esc(c0.bank||''):'')+'" placeholder="اختیاری"></div></div>'
+ +'<label>شماره صیادی (۱۶ رقم)</label><input type="text" id="sc-sayadi" inputmode="numeric" maxlength="16" value="'+(c0?esc(c0.sayadi||''):'')+'" placeholder="۱۶ رقم روی چک — اختیاری">'
  +'<div class="frow2"><div><label>مبلغ (تومان)</label><input data-money id="sc-amount" value="'+(c0?c0.amount.toLocaleString('en-US'):'')+'"></div>'
  +'<div>'+jdateInput('sc-due',c0?c0.due:futureISO(30),'تاریخ سررسید')+'</div></div>'
  +'<label>توضیح</label><input type="text" id="sc-note" value="'+(c0?esc(c0.note||''):'')+'" placeholder="اختیاری">'
@@ -2766,12 +2785,14 @@ function submitCheque(){
  const name=$('#sc-name').value.trim(),amount=parseMoney($('#sc-amount'));
  if(!name)return toast('نام طرف حساب را بنویسید','err');
  if(amount<=0)return toast('مبلغ چک را درست وارد کنید','err');
+ const sy=toEn($('#sc-sayadi').value).replace(/\D/g,'');
+ if(sy&&sy.length!==16)return toast('شماره صیادی باید دقیقاً ۱۶ رقم باشد ('+sy.length+' رقم وارد شد)','err');
  if(c0){
-  Object.assign(c0,{dir,name,no:$('#sc-no').value.trim(),bank:$('#sc-bank').value.trim(),amount,due:$('#sc-due').dataset.iso||c0.due,note:$('#sc-note').value.trim()});
+  Object.assign(c0,{dir,name,no:$('#sc-no').value.trim(),bank:$('#sc-bank').value.trim(),sayadi:sy,amount,due:$('#sc-due').dataset.iso||c0.due,note:$('#sc-note').value.trim()});
   save();closeModal();renderAll();
   toast('چک ویرایش شد ✅');
  }else{
-  db.cheques.push({id:uid(),dir,name,no:$('#sc-no').value.trim(),bank:$('#sc-bank').value.trim(),amount,date:today(),due:$('#sc-due').dataset.iso||futureISO(30),status:'open',ref:'',note:$('#sc-note').value.trim()});
+  db.cheques.push({id:uid(),dir,name,no:$('#sc-no').value.trim(),bank:$('#sc-bank').value.trim(),sayadi:sy,amount,date:today(),due:$('#sc-due').dataset.iso||futureISO(30),status:'open',ref:'',note:$('#sc-note').value.trim()});
   save();closeModal();renderAll();
   toast('چک '+(dir==='in'?'دریافتی':'صادره')+' ثبت شد ✅'+(dir==='in'?' (بدهی '+name+' بستانکار شد)':''));
  }
@@ -2863,7 +2884,7 @@ function renderReturns(type){
  const el=$(type==='sale'?'#view-retsales':'#view-retpurchases');
  el.innerHTML='<div class="viewhead"><h2>'+(type==='sale'?'ثبت برگشت فروش':'ثبت برگشت خرید')+'</h2><div class="hactions">'
   +'<button class="btn primary" data-act="open-return" data-type="'+type+'">＋ ثبت برگشت جدید</button></div></div>'
-  +'<div class="info">↩️ در این صفحه فقط <b>ثبت</b> انجام می‌شود؛ برگشت‌ها به‌صورت <b>سند مستقل</b> ثبت و در ریز معین طرف حساب منظور می‌شوند'+(type==='sale'?' (کالای برگشتی به انبار اضافه می‌شود)':' (کالای برگشتی از انبار کسر می‌شود)')+'. فهرست اسناد برگشت و چاپ هر سند در «گزارش‌ها ← دفاتر ثبت‌ها» است.</div>'
+
   +'<div class="regpanel">'
   +'<button class="regcard" data-act="open-return" data-type="'+type+'"><span class="ric">'+(type==='sale'?'↩️':'↪️')+'</span><b>'+(type==='sale'?'ثبت سند برگشت فروش':'ثبت سند برگشت خرید')+'</b><small>با انتخاب کالا، تعداد و قیمت — با شمارهٔ فاکتور مرجع اختیاری</small></button>'
   +'</div>';
@@ -2949,7 +2970,7 @@ function renderBanks(){
  const el=$('#view-banks');
  el.innerHTML='<div class="viewhead"><h2>امور بانکی</h2><div class="hactions">'
   +'<button class="btn" data-act="open-bank">＋ حساب جدید</button></div></div>'
-  +'<div class="info">🏦 این بخش برای <b>حساب‌های بانکی خودتان</b> است: ثبت واریز و برداشت، کارمزد و سود، انتقال بین حساب‌ها و جابه‌جایی نقد با صندوق (موجودی صندوق هم به‌روز می‌شود). 💡 وصول یا پاس شدن چک‌ها را با «واریز/برداشت» در حساب مربوط ثبت کنید تا موجودی بانک با واقعیت یکی بماند. فهرست گردش‌ها در «گزارش‌ها ← دفاتر ثبت‌ها ← گردش بانک‌ها» است.</div>'
+
   +'<div class="regpanel">'
   +(db.banks.length?[['in','⬇️','واریز به حساب','ثبت وصول چک یا واریز نقدی'],['out','⬆️','برداشت از حساب','برداشت نقدی یا پرداخت چک'],['fee','🧾','کارمزد بانکی','کسر کارمزد از حساب'],['interest','📈','سود و بهره','افزودن سود به حساب'],['transfer','↔','انتقال بین حساب‌ها','جابه‌جایی بین دو حساب خودتان'],['from-cash','💵','از صندوق به بانک','انتقال نقد صندوق به بانک'],['to-cash','💵','از بانک به صندوق','برداشت نقدی از بانک']].map(c=>'<button class="regcard" data-act="bank-tx" data-kind="'+c[0]+'"><span class="ric">'+c[1]+'</span><b>'+c[2]+'</b><small>'+c[3]+'</small></button>').join(''):'')
   +'</div>'
@@ -3174,7 +3195,7 @@ document.addEventListener('change',e=>{
  else if(el.id==='chqLedFilter'){chqLedFilter=el.value;renderReports()}
  else if(el.id==='partiesFilter'){partiesFilter=el.value;renderPartyRows()}
  else if(el.id==='chequeFilter'){chequeFilter=el.value;renderCheques()}
- else if(el.id==='repRange'){reportRange=el.value;renderReports()}
+ else if(el.id==='repRange'){reportRange=el.value;renderStats()}
  else if(el.id==='sl-prod'){fillPrice()}
  else if(el.id==='pu-prod'){fillBuy()}
  else if((el.name==='pu-pay'||el.name==='ex-pay')&&$('#cq-fields')){$('#cq-fields').style.display=el.value==='cheque'?'':'none'}
@@ -3182,7 +3203,13 @@ document.addEventListener('change',e=>{
  else if(el.id==='finFilter'){finFilter=el.value;renderReports()}
  else if(el.id==='lg-from'||el.id==='lg-to'){ledgerFrom=$('#lg-from').dataset.iso||'';ledgerTo=$('#lg-to').dataset.iso||'';renderLedger()}
 });
-document.addEventListener('input',e=>{if(e.target.id==='partiesSearch'){partiesQuery=e.target.value;renderPartyRows()}});
+document.addEventListener('input',e=>{
+ const id=e.target.id||'';
+ if(id==='partiesSearch'){partiesQuery=e.target.value;renderPartyRows()}
+ else if(id==='sc-sayadi'){e.target.value=toEn(e.target.value).replace(/\D/g,'').slice(0,16)}
+ else if(id.indexOf('chqS-')===0){chqQ[e.target.dataset.q]=e.target.value;const p=e.target.value.length;renderCheques();const n=$('#'+id);if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}
+ else if(id.indexOf('chqL-')===0){chqLedQ[e.target.dataset.q]=e.target.value;const p=e.target.value.length;renderReports();const n=$('#'+id);if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}
+});
 document.addEventListener('submit',e=>{
  e.preventDefault();
  const f=e.target;
@@ -3232,6 +3259,7 @@ db=load()||seed();
 migrate();
 applyPrefs();
 buildMainNav();
+tickHomeClock();setInterval(tickHomeClock,1000);
 setTimeout(function(){try{checkUpdate(true)}catch(e){}},2500);
 $('#todayDate').textContent=new Intl.DateTimeFormat('fa-IR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
 showView('dashboard');
