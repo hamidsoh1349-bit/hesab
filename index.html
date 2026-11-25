@@ -37,6 +37,22 @@ main{margin-right:236px;padding:18px 22px 28px;max-width:1160px}
 .mainnav button{flex:0 0 auto;width:auto;align-items:center;text-align:center;border:1px solid rgba(140,180,255,.25);background:rgba(18,38,76,.85);color:#cfe0ff;border-radius:999px;padding:6px 13px;font-size:12.5px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:.15s}
 .mainnav button:hover{background:rgba(28,56,110,.95)}
 .mainnav button.active{background:linear-gradient(180deg,#2fae62,#1d8f4d);border-color:#0f5c31;color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(24,160,90,.35)}
+.navgrp .car{font-size:9px;opacity:.75}
+.navgrp.open .car{transform:rotate(180deg);display:inline-block}
+.navdrop{display:none;position:absolute;top:calc(100% + 4px);right:12px;left:12px;z-index:50}
+.navdrop.open{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:10px;border-radius:14px;background:rgba(9,20,44,.97);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(140,180,255,.28);box-shadow:0 16px 38px rgba(0,8,30,.65)}
+@media(min-width:640px){.navdrop.open{grid-template-columns:repeat(3,1fr)}}
+.navdrop button{border:1px solid rgba(140,180,255,.18);background:rgba(18,38,76,.9);color:#dbe7ff;border-radius:10px;padding:11px 12px;font-size:13px;cursor:pointer;font-family:inherit;text-align:right;transition:.15s}
+.navdrop button:hover{background:rgba(30,60,120,.95)}
+.navdrop button.active{border-color:#2fae62;color:#fff;background:rgba(24,120,70,.4)}
+.donutwrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.donut{width:160px;max-width:42%;height:auto;flex:0 0 auto}
+.donut .dt1{font-size:14px;font-weight:800;fill:#fff}
+.donut .dt2{font-size:9px;fill:#9db4d8}
+.dlegend{flex:1;display:flex;flex-direction:column;gap:7px;min-width:170px}
+.drow{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#dbe7ff}
+.drow b{margin-inline-start:auto;white-space:nowrap}
+.ddot{width:10px;height:10px;border-radius:3px;flex:0 0 auto}
 .welcomecard{max-width:520px;margin:9vh auto 0;text-align:center;background:rgba(18,38,76,.6);border:1px solid rgba(140,180,255,.22);border-radius:18px;padding:28px 22px;color:#eef3ff;display:flex;flex-direction:column;gap:8px;align-items:center}
 .welcomecard .wic{font-size:34px}
 .welcomecard b{font-size:16px}
@@ -791,6 +807,7 @@ window.__VZ={R:"AAEAAAAPAIAAAwBwR0RFRqgcpLkAAW0IAAABqkdQT1PTVhWrAAFutAAAVHpHU1VC
     <span class="date" id="todayDate"></span>
    </div>
    <nav id="mainnav" class="mainnav" aria-label="ناوبری اصلی"></nav>
+   <div id="navdrop" class="navdrop"></div>
   </div>
   <section id="view-dashboard" class="view"></section>
   <section id="view-stats" class="view hidden"></section>
@@ -912,7 +929,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.0.26';
+const APP_VER='1.0.27';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -1282,12 +1299,37 @@ function svgBars(labels,series){
 }
 
 /* ---------- نمایش‌ها ---------- */
-let view='dashboard',cart=[],salesFilter='month',purFilter='month',expFilter='month',finFilter='month',reportRange='month',partiesFilter='all',partiesQuery='',chequeFilter='all',bankFilter='all',ledgerName='',ledgerFrom='',ledgerTo='',invoiceRef=null,invBack='reports';
+let view='dashboard',cart=[],salesFilter='month',purFilter='month',expFilter='month',finFilter='month',reportRange='month',partiesFilter='all',partiesQuery='',chequeFilter='all',bankFilter='all',chqLedFilter='all',ledgerName='',ledgerFrom='',ledgerTo='',invoiceRef=null,invBack='reports';
 let ledgerTab='sales';
 const KIND={sale:['green','فروش'],purchase:['blue','خرید'],expense:['red','هزینه'],receipt:['green','دریافت'],payment:['amber','پرداخت'],cheque:['gray','چک'],bounce:['red','برگشت چک'],opening:['amber','افتتاحیه'],'sale-return':['amber','برگشت فروش'],'purchase-return':['blue','برگشت خرید']};
+const NAV_GROUPS=[
+ {label:'عملیات کالایی',ic:'🛒',items:[
+  {v:'sales',l:'فروش',ic:'🛒'},{v:'purchases',l:'خرید',ic:'🛍'},{v:'retsales',l:'برگشت از فروش',ic:'↩️'},
+  {v:'retpurchases',l:'برگشت از خرید',ic:'↪️'},{v:'expenses',l:'هزینه',ic:'💸'},{v:'products',l:'کالا',ic:'📦'},
+  {v:'parties',l:'طرف حساب‌ها',ic:'🤝'}]},
+ {label:'عملیات مالی',ic:'💳',items:[
+  {v:'finance',l:'دریافت و پرداخت',ic:'💳'},{v:'banks',l:'بانک‌ها',ic:'🏦'},{v:'cheques',l:'چک',ic:'📝'}]},
+ {label:'گزارش‌ها و دفاتر',ic:'📈',items:[
+  {v:'reports',tab:'sales',l:'گزارش فروش',ic:'📄'},{v:'reports',tab:'purchases',l:'گزارش خرید',ic:'📄'},
+  {v:'reports',tab:'retsales',l:'گزارش برگشت از فروش',ic:'📄'},{v:'reports',tab:'retpurchases',l:'گزارش برگشت از خرید',ic:'📄'},
+  {v:'reports',tab:'expenses',l:'گزارش هزینه',ic:'📄'},{v:'products',l:'لیست کالاها',ic:'📦'},
+  {v:'parties',l:'طرف حساب‌ها',ic:'🤝'},{v:'reports',tab:'banks',l:'گزارش بانک',ic:'📄'},
+  {v:'reports',tab:'cheques',l:'گزارش چک',ic:'📄'}]},
+ {label:'تحلیل',ic:'📊',items:[
+  {v:'stats',l:'آمارها',ic:'📊'},{v:'settings',l:'تنظیمات',ic:'⚙️'}]}];
+let navOpen=-1;
 function buildMainNav(){
  const n=$('#mainnav');if(!n)return;
- n.innerHTML=MENU_TILES.map(t=>'<button data-act="nav" data-view="'+t[0]+'" title="'+t[2]+'">'+t[1]+' '+t[2]+'</button>').join('');
+ n.innerHTML=NAV_GROUPS.map((g,i)=>'<button class="navgrp'+(navOpen===i?' open':'')+'" data-act="navgroup" data-g="'+i+'" aria-expanded="'+(navOpen===i)+'">'+g.ic+' '+g.label+' <span class="car">▾</span></button>').join('');
+ const d=$('#navdrop');
+ if(d){d.className='navdrop'+(navOpen<0?'':' open');d.innerHTML=navOpen<0?'':NAV_GROUPS[navOpen].items.map(it=>'<button data-act="navsub" data-view="'+it.v+'"'+(it.tab?' data-tab="'+it.tab+'"':'')+'>'+it.ic+' '+it.l+'</button>').join('')}
+}
+function toggleNavGroup(i){navOpen=(navOpen===i)?-1:i;buildMainNav()}
+function closeNavDrop(){if(navOpen>=0){navOpen=-1;buildMainNav()}}
+function updateNavActive(){
+ const gi=NAV_GROUPS.findIndex(g=>g.items.some(it=>it.v===view));
+ $$('#mainnav .navgrp').forEach((b,i)=>b.classList.toggle('active',i===gi));
+ $$('#navdrop [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view&&(!b.dataset.tab||b.dataset.tab===ledgerTab)));
 }
 function renderAll(){
  reconcile();save();
@@ -1296,8 +1338,10 @@ function renderAll(){
 function showView(v,opts){
  if(!(opts&&opts.fromBack)&&v!==view&&view)viewStack.push(view);
  view=v;
+ closeNavDrop();
  $$('.view').forEach(s=>s.classList.toggle('hidden',s.id!=='view-'+v));
  $$('#sidebar [data-view],#mainnav [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+ updateNavActive();
  window.scrollTo({top:0});
  renderAll();
  updateBackBtn();
@@ -1385,7 +1429,33 @@ function renderStats(){
  +'</div>'
  +'<div class="grid2"><div class="panel"><h3>آخرین تراکنش‌ها</h3>'+txHtml+'</div>'
  +'<div class="panel"><h3>هشدار موجودی</h3>'+lowHtml+'</div></div>'
- +'<div class="panel"><h3>روند فروش ۷ روز اخیر</h3>'+svgBars(days.map(d=>faWeekday(d)),[{name:'فروش',color:'#10b981',vals}])+'</div>';
+ +'<div class="panel"><h3>روند فروش ۷ روز اخیر</h3>'+svgBars(days.map(d=>faWeekday(d)),[{name:'فروش',color:'#10b981',vals}])+'</div>'
+ +statsCharts();
+}
+function svgDonut(items){
+ const tot=sum(items.map(x=>Math.max(0,x.v)));
+ if(!tot)return empty('داده‌ای برای نمایش نیست');
+ const R=52,C=2*Math.PI*R;let off=0,seg='';
+ items.forEach(x=>{const f=Math.max(0,x.v)/tot;if(f<=0)return;const len=f*C;
+  seg+='<circle r="'+R+'" cx="70" cy="70" fill="none" stroke="'+x.c+'" stroke-width="20" stroke-dasharray="'+len.toFixed(1)+' '+(C-len).toFixed(1)+'" stroke-dashoffset="'+(-off).toFixed(1)+'" transform="rotate(-90 70 70)"/>';
+  off+=len;});
+ return '<div class="donutwrap"><svg viewBox="0 0 140 140" class="donut">'+seg
+  +'<text x="70" y="65" text-anchor="middle" class="dt1">'+tom(tot)+'</text>'
+  +'<text x="70" y="82" text-anchor="middle" class="dt2">جمع نقدینگی</text></svg>'
+  +'<div class="dlegend">'+items.map(x=>'<div class="drow"><span class="ddot" style="background:'+x.c+'"></span>'+esc(x.l)+'<b class="'+(x.v>=0?'plus':'minus')+'">'+tom(x.v)+'</b></div>').join('')+'</div></div>';
+}
+function statsCharts(){
+ const mk=mi=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-mi);return jalaliKey(isoOf(d))};
+ const keys=[...Array(6)].map((_,i)=>mk(5-i));
+ const lbls=keys.map(k=>{const p=k.split('-');return (JMONTHS[(+p[1]||1)-1]||k)+' '+faDig(p[0]||'')});
+ const mS=keys.map(k=>salesTotal(db.sales.filter(x=>jalaliKey(x.date)===k)));
+ const mP=keys.map(k=>salesTotal(db.purchases.filter(x=>jalaliKey(x.date)===k)));
+ const mE=keys.map(k=>sum(db.expenses.filter(x=>jalaliKey(x.date)===k).map(x=>x.amount)));
+ const bars=svgBars(lbls,[{name:'فروش',color:'#10b981',vals:mS},{name:'خرید',color:'#3b82f6',vals:mP},{name:'هزینه',color:'#ef4444',vals:mE}]);
+ const pal=['#3b82f6','#f97316','#8b5cf6','#0ea5e9','#f59e0b','#14b8a6','#ef4444','#6366f1'];
+ const items=[{l:'صندوق',v:cashBalance(),c:'#22c55e'}].concat(db.banks.map((b,i)=>({l:b.name,v:bankBalance(b.id),c:pal[i%pal.length]})));
+ return '<div class="grid2"><div class="panel"><h3>فروش، خرید و هزینه در ۶ ماه اخیر (تومان)</h3>'+bars+'</div>'
+  +'<div class="panel"><h3>ترکیب نقدینگی (صندوق و بانک‌ها)</h3>'+svgDonut(items)+'</div></div>';
 }
 
 const retTotal=(id,type)=>sum((db.returns||[]).filter(r=>r.type===type&&r.refId===id).map(r=>r.total));
@@ -2240,11 +2310,23 @@ function renderReports(){
 }
 
 
-const LEDGER_TABS=[['sales','فاکتورهای فروش'],['purchases','فاکتورهای خرید'],['retsales','برگشت فروش'],['retpurchases','برگشت خرید'],['expenses','هزینه‌ها'],['finance','دریافت و پرداخت'],['banks','گردش بانک‌ها']];
+const LEDGER_TABS=[['sales','فاکتورهای فروش'],['purchases','فاکتورهای خرید'],['retsales','برگشت فروش'],['retpurchases','برگشت خرید'],['expenses','هزینه‌ها'],['finance','دریافت و پرداخت'],['banks','گردش بانک‌ها'],['cheques','چک‌ها']];
+function chqSt(c){if(c.status==='open')return c.dir==='in'?['amber','در جریان وصول']:['amber','در جریان پاس'];if(c.status==='cleared')return c.dir==='in'?['green','وصول شد']:['green','پاس شد'];return ['red','برگشتی']}
+function chequeLedgerHtml(){
+ const list=db.cheques.filter(c=>chqLedFilter==='all'||(chqLedFilter==='in'&&c.dir==='in')||(chqLedFilter==='out'&&c.dir==='out')||(chqLedFilter==='open'&&c.status==='open')||(chqLedFilter==='bounced'&&c.status==='bounced')).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+ const sIn=sum(list.filter(c=>c.dir==='in').map(c=>c.amount)),sOut=sum(list.filter(c=>c.dir==='out').map(c=>c.amount));
+ return '<div class="ledgerhead"><select id="chqLedFilter"><option value="all"'+(chqLedFilter==='all'?' selected':'')+'>همه</option><option value="in"'+(chqLedFilter==='in'?' selected':'')+'>دریافتی</option><option value="out"'+(chqLedFilter==='out'?' selected':'')+'>صادره</option><option value="open"'+(chqLedFilter==='open'?' selected':'')+'>در جریان</option><option value="bounced"'+(chqLedFilter==='bounced'?' selected':'')+'>برگشتی</option></select>'
+  +'<span class="muted" style="font-size:12px">جمع دریافتی: <b class="plus">'+tom(sIn)+'</b> — جمع صادره: <b class="minus">'+tom(sOut)+'</b></span></div>'
+  +'<div class="table-wrap"><table class="tbl"><thead><tr><th>نوع</th><th>تاریخ ثبت</th><th>طرف حساب</th><th>بانک</th><th>شماره</th><th>سررسید</th><th>وضعیت</th><th>مبلغ (تومان)</th></tr></thead><tbody>'
+  +(list.length?list.map(c=>{const st=chqSt(c);
+   return '<tr><td><span class="badge '+(c.dir==='in'?'green':'blue')+'">'+(c.dir==='in'?'دریافتی':'صادره')+'</span></td><td class="nowrap">'+faDate(c.date)+'</td><td>'+esc(c.name)+'</td><td>'+esc(c.bank)+'</td><td class="nowrap">'+esc(c.no||'—')+'</td><td class="nowrap">'+faDate(c.due)+'</td><td><span class="badge '+st[0]+'">'+st[1]+'</span></td><td class="nowrap '+(c.dir==='in'?'plus':'minus')+'">'+fmt(c.amount)+'</td></tr>';
+  }).join(''):'<tr><td colspan="8">'+empty('چکی در این بازه ثبت نشده است')+'</td></tr>')
+  +'</tbody></table></div>';
+}
 function ledgerSection(){
  return '<div class="panel" style="margin-top:16px"><h3>دفاتر ثبت‌ها</h3>'
   +'<div class="ltabrow">'+LEDGER_TABS.map(t=>'<button class="ltab'+(ledgerTab===t[0]?' on':'')+'" data-act="ledger-tab" data-tab="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>'
-  +'<div id="ledger-box">'+({sales:salesLedgerHtml,purchases:purchasesLedgerHtml,retsales:()=>returnsLedgerHtml('sale'),retpurchases:()=>returnsLedgerHtml('purchase'),expenses:expensesLedgerHtml,finance:financeLedgerHtml,banks:banksLedgerHtml}[ledgerTab]||salesLedgerHtml)()+'</div>'
+  +'<div id="ledger-box">'+({sales:salesLedgerHtml,purchases:purchasesLedgerHtml,retsales:()=>returnsLedgerHtml('sale'),retpurchases:()=>returnsLedgerHtml('purchase'),expenses:expensesLedgerHtml,finance:financeLedgerHtml,banks:banksLedgerHtml,cheques:chequeLedgerHtml}[ledgerTab]||salesLedgerHtml)()+'</div>'
   +'</div>';
 }
 
@@ -2968,6 +3050,9 @@ document.addEventListener('click',e=>{
  const act=t.dataset.act;
  const A={
   nav:()=>{showView(t.dataset.view,t.dataset.back?{fromBack:true}:undefined);$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show')},
+  navgroup:()=>toggleNavGroup(+t.dataset.g),
+  navsub:()=>{if(t.dataset.tab)ledgerTab=t.dataset.tab;showView(t.dataset.view);$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show')},
+  'close-navdrop':()=>closeNavDrop(),
   'ledger-tab':()=>{ledgerTab=t.dataset.tab;renderReports()},
   'app-back':()=>{appGoBack();$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show')},
   hamburger:()=>{$('#sidebar').classList.toggle('open');$('#scrim').classList.toggle('show')},
@@ -3072,6 +3157,7 @@ document.addEventListener('click',e=>{
  };
  if(A[act])A[act]();
 });
+document.addEventListener('click',e=>{if(navOpen>=0&&!e.target.closest('.pagehead'))closeNavDrop()},true);
 document.addEventListener('change',e=>{
  const el=e.target;
  if(el.type==='radio'){const seg=el.closest('.seg');if(seg)seg.querySelectorAll('.segopt').forEach(o=>o.classList.toggle('on',o.querySelector('input').checked))}
@@ -3085,6 +3171,7 @@ document.addEventListener('change',e=>{
  else if(el.id==='paperSel'){db.settings.paper=el.value;applyPrefs();save();toast('اندازهٔ کاغذ چاپ: '+el.value)}
  else if(el.id==='purFilter'){purFilter=el.value;renderReports()}
  else if(el.id==='expFilter'){expFilter=el.value;renderReports()}
+ else if(el.id==='chqLedFilter'){chqLedFilter=el.value;renderReports()}
  else if(el.id==='partiesFilter'){partiesFilter=el.value;renderPartyRows()}
  else if(el.id==='chequeFilter'){chequeFilter=el.value;renderCheques()}
  else if(el.id==='repRange'){reportRange=el.value;renderReports()}
