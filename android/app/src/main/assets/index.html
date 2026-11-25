@@ -30,7 +30,7 @@ main{margin-right:236px;padding:18px 22px 70px;max-width:1160px}
 #scrim.show{opacity:1;pointer-events:auto}
 .topbar{display:flex;align-items:center;gap:12px;margin-bottom:16px}
 #hamburger{display:none;border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 11px;cursor:pointer;font-size:17px}
-.topbar h1{font-size:clamp(16px,2.6vw,21px)}
+.topbar h1{font-size:clamp(16px,2.6vw,21px)}.topbar h1.apptitle{flex:1;text-align:center}
 .topbar .date{margin-inline-start:auto;color:var(--mut);font-size:12.5px;background:#fff;border:1px solid var(--line);padding:6px 12px;border-radius:999px;white-space:nowrap}
 .view{display:block}
 .view.hidden{display:none}
@@ -65,13 +65,13 @@ main{margin-right:236px;padding:18px 22px 70px;max-width:1160px}
 .hero h2{margin:10px 0 2px;font-size:clamp(20px,4.5vw,30px);font-weight:900}
 .hero-date{font-size:13px;opacity:.92}
 .hero-sub{margin-top:10px;font-size:12.5px;opacity:.85;line-height:1.9;max-width:560px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,110px));gap:8px;justify-content:center}
-.tile{border:none;border-radius:16px;padding:16px 12px;color:#fff;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;box-shadow:0 4px 14px rgba(15,23,42,.12);transition:transform .15s,box-shadow .15s;font-family:inherit}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(77px,88px));gap:7px;justify-content:center}
+.tile{border:none;border-radius:13px;padding:13px 10px;color:#fff;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:0 4px 14px rgba(15,23,42,.12);transition:transform .15s,box-shadow .15s;font-family:inherit}
 .tile:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(15,23,42,.2)}
-.tile-ic{font-size:26px}
-.tile b{font-size:14px}
-.tile small{font-size:10.5px;opacity:.85;line-height:1.6}
-@media(max-width:420px){.tiles{gap:6px}}
+.tile-ic{font-size:21px}
+.tile b{font-size:11.5px}
+.tile small{font-size:8.5px;opacity:.85;line-height:1.5}
+@media(max-width:420px){.tiles{gap:5px}}
 .rti-row{display:grid;grid-template-columns:1fr 80px 110px 34px;gap:6px;margin-bottom:6px}
 .rti-row select,.rti-row input{padding:7px 8px;border:1px solid var(--line);border-radius:8px;font-family:inherit}
 @media(max-width:480px){.rti-row{grid-template-columns:1fr 70px 90px 30px}}
@@ -230,13 +230,13 @@ nav button.active{background:linear-gradient(90deg,#10b981,#0d9488);box-shadow:0
 /* کاشی‌های منو: قرمز لاکی براق با لبهٔ برجسته و هاله — مطابق نمونهٔ کاربر */
 .tile{
  background:linear-gradient(180deg,#8e2a1e 0%,#6d1c13 46%,#531109 100%);
- border:1px solid #300d07;border-radius:9px;padding:8px 6px;gap:3px;
+ border:1px solid #300d07;border-radius:7px;padding:6px 5px;gap:2px;
  box-shadow:inset 0 2px 0 rgba(255,200,180,.4),inset 2px 0 0 rgba(255,200,180,.16),inset -2px -2px 0 rgba(0,0,0,.5),0 0 0 1px rgba(210,255,210,.25),0 0 20px rgba(140,255,150,.16),0 12px 24px -8px rgba(0,5,20,.6);
  transition:transform .15s,box-shadow .15s}
 .tile:hover{transform:translateY(-3px);box-shadow:inset 0 2px 0 rgba(255,210,190,.5),inset -2px -2px 0 rgba(0,0,0,.5),0 0 0 1px rgba(225,255,225,.4),0 0 26px rgba(160,255,170,.3),0 16px 30px -8px rgba(0,5,20,.7)}
-.tile-ic{font-size:15px;text-shadow:0 1px 4px rgba(0,0,0,.5)}
-.tile b{font-size:11.5px}
-.tile small{font-size:9px;line-height:1.45;opacity:.8}
+.tile-ic{font-size:12px;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.tile b{font-size:9.5px}
+.tile small{font-size:7.5px;line-height:1.4;opacity:.8}
 /* جدول‌ها: سرستون تیره، سطر یک‌درمیان و هایلایت */
 .tbl th{background:rgba(10,24,52,.85);color:#a9c0e8;font-weight:700;border-bottom:1px solid rgba(140,180,255,.2)}
 .tbl td{border-bottom:1px solid rgba(140,180,255,.1)}
@@ -774,7 +774,7 @@ window.__VZ={R:"AAEAAAAPAIAAAwBwR0RFRqgcpLkAAW0IAAABqkdQT1PTVhWrAAFutAAAVHpHU1VC
   <div class="topbar">
    <button id="btn-back" class="backbtn hidden" data-act="app-back" title="برگشت به صفحهٔ قبل">→ برگشت</button>
    <button id="hamburger" data-act="hamburger">☰</button>
-   <h1 id="shopName">فروشگاه نمونه</h1>
+   <h1 class="apptitle">🧾 سامانهٔ حسابداری فروشگاهی</h1>
    <span class="date" id="todayDate"></span>
   </div>
   <section id="view-dashboard" class="view"></section>
@@ -897,7 +897,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.0.24';
+const APP_VER='1.0.25';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -1272,8 +1272,7 @@ let ledgerTab='sales';
 const KIND={sale:['green','فروش'],purchase:['blue','خرید'],expense:['red','هزینه'],receipt:['green','دریافت'],payment:['amber','پرداخت'],cheque:['gray','چک'],bounce:['red','برگشت چک'],opening:['amber','افتتاحیه'],'sale-return':['amber','برگشت فروش'],'purchase-return':['blue','برگشت خرید']};
 function renderAll(){
  reconcile();save();
- $('#shopName').textContent=db.settings.shopName;
- ({dashboard:renderDashboard,stats:renderStats,retsales:()=>renderReturns('sale'),retpurchases:()=>renderReturns('purchase'),sales:renderSales,purchases:renderPurchases,expenses:renderExpenses,products:renderProducts,parties:renderParties,finance:renderFinance,cheques:renderCheques,banks:renderBanks,ledger:renderLedger,invoice:renderInvoice,reports:renderReports,settings:renderSettings})[view]();
+  ({dashboard:renderDashboard,stats:renderStats,retsales:()=>renderReturns('sale'),retpurchases:()=>renderReturns('purchase'),sales:renderSales,purchases:renderPurchases,expenses:renderExpenses,products:renderProducts,parties:renderParties,finance:renderFinance,cheques:renderCheques,banks:renderBanks,ledger:renderLedger,invoice:renderInvoice,reports:renderReports,settings:renderSettings})[view]();
 }
 function showView(v,opts){
  if(!(opts&&opts.fromBack)&&v!==view&&view)viewStack.push(view);
@@ -1332,12 +1331,7 @@ function renderDashboard(){
  const tile=id=>{const t=MENU_TILES.find(x=>x[0]===id);return '<button class="tile" data-act="nav" data-view="'+t[0]+'"><span class="tile-ic">'+t[1]+'</span><b>'+t[2]+'</b><small>'+t[3]+'</small></button>'};
  const secs=TILE_GROUPS.map((g,gi)=>'<div class="tilegroup" data-tg="'+gi+'"><h4>'+g[0]+'</h4><div class="tiles">'+g[1].map(tile).join('')+'</div></div>').join('');
  const hnav='<div class="homenav"><div class="hnav-in">'+['همه'].concat(TILE_GROUPS.map(g=>g[0])).map((n,i)=>'<button class="htab'+(i?'':' on')+'" data-act="htab" data-tg="'+(i-1)+'">'+n+'</button>').join('')+'</div></div>';
- el.innerHTML='<div class="hero">'
-  +'<div class="hero-badge">🧾 سامانهٔ حسابداری فروشگاهی</div>'
-  +'<h2>'+esc(db.settings.shopName)+'</h2>'
-  +'<p class="hero-date">📅 '+faDate(today())+'</p>'
-  +'<p class="hero-sub">بخش‌ها بر اساس کاربرد دسته‌بندی شده‌اند: عملیات کالایی و مالی فقط برای «ثبت» اسناد است و فهرست همهٔ ثبت‌ها با پیش‌نمایش و چاپ در «گزارش‌ها ← دفاتر ثبت‌ها» دیده می‌شود. کاشی مربوطه را باز کنید.</p>'
-  +'</div>'+hnav+secs;
+ el.innerHTML=hnav+secs;
 }
 function renderStats(){
  const el=$('#view-stats');
