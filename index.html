@@ -25,10 +25,22 @@ nav button:hover{background:#1b2740;color:#fff}
 nav button.active{background:var(--pri);color:#fff;font-weight:700}
 nav .ic{width:22px;text-align:center;font-size:16px}
 .sidefoot{font-size:11px;color:#64748b;padding:10px 12px;border-top:1px solid #223049;line-height:1.9}
-main{margin-right:236px;padding:18px 22px 70px;max-width:1160px}
+main{margin-right:236px;padding:18px 22px 28px;max-width:1160px}
 #scrim{position:fixed;inset:0;background:#00000055;z-index:55;opacity:0;pointer-events:none;transition:.2s}
 #scrim.show{opacity:1;pointer-events:auto}
-.topbar{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.topbar{display:flex;align-items:center;gap:12px}
+/* سربرگ چسبان: عنوان + نوار ناوبری افقی ثابت زیر آن */
+.pagehead{position:sticky;top:8px;z-index:40;display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.pagehead .topbar{position:static}
+.mainnav{display:flex;flex-direction:row;flex:0 0 auto;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px 10px;border-radius:14px;background:rgba(9,20,44,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(140,180,255,.2);box-shadow:0 4px 18px rgba(0,8,30,.45);scrollbar-width:none}
+.mainnav::-webkit-scrollbar{display:none}
+.mainnav button{flex:0 0 auto;width:auto;align-items:center;text-align:center;border:1px solid rgba(140,180,255,.25);background:rgba(18,38,76,.85);color:#cfe0ff;border-radius:999px;padding:6px 13px;font-size:12.5px;cursor:pointer;font-family:inherit;white-space:nowrap;transition:.15s}
+.mainnav button:hover{background:rgba(28,56,110,.95)}
+.mainnav button.active{background:linear-gradient(180deg,#2fae62,#1d8f4d);border-color:#0f5c31;color:#fff;font-weight:700;box-shadow:0 3px 10px rgba(24,160,90,.35)}
+.welcomecard{max-width:520px;margin:9vh auto 0;text-align:center;background:rgba(18,38,76,.6);border:1px solid rgba(140,180,255,.22);border-radius:18px;padding:28px 22px;color:#eef3ff;display:flex;flex-direction:column;gap:8px;align-items:center}
+.welcomecard .wic{font-size:34px}
+.welcomecard b{font-size:16px}
+.welcomecard small{color:var(--mut);font-size:12px;line-height:1.9}
 #hamburger{display:none;border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 11px;cursor:pointer;font-size:17px}
 .topbar h1{font-size:clamp(16px,2.6vw,21px)}.topbar h1.apptitle{flex:1;text-align:center}
 .topbar .date{margin-inline-start:auto;color:var(--mut);font-size:12.5px;background:#fff;border:1px solid var(--line);padding:6px 12px;border-radius:999px;white-space:nowrap}
@@ -184,7 +196,7 @@ svg text{font-family:inherit}
 @media(max-width:900px){
  #sidebar{transform:translateX(100%)}
  #sidebar.open{transform:none}
- main{margin-right:0;padding:14px 14px 70px}
+ main{margin-right:0;padding:14px 14px 28px}
  #hamburger{display:block}
  .topbar .date{display:none}
 }
@@ -771,11 +783,14 @@ window.__VZ={R:"AAEAAAAPAIAAAwBwR0RFRqgcpLkAAW0IAAABqkdQT1PTVhWrAAFutAAAVHpHU1VC
  </aside>
  <div id="scrim" data-act="hamburger"></div>
  <main>
-  <div class="topbar">
-   <button id="btn-back" class="backbtn hidden" data-act="app-back" title="برگشت به صفحهٔ قبل">→ برگشت</button>
-   <button id="hamburger" data-act="hamburger">☰</button>
-   <h1 class="apptitle">🧾 سامانهٔ حسابداری فروشگاهی</h1>
-   <span class="date" id="todayDate"></span>
+  <div class="pagehead">
+   <div class="topbar">
+    <button id="btn-back" class="backbtn hidden" data-act="app-back" title="برگشت به صفحهٔ قبل">→ برگشت</button>
+    <button id="hamburger" data-act="hamburger">☰</button>
+    <h1 class="apptitle">🧾 سامانهٔ حسابداری فروشگاهی</h1>
+    <span class="date" id="todayDate"></span>
+   </div>
+   <nav id="mainnav" class="mainnav" aria-label="ناوبری اصلی"></nav>
   </div>
   <section id="view-dashboard" class="view"></section>
   <section id="view-stats" class="view hidden"></section>
@@ -897,7 +912,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.0.25';
+const APP_VER='1.0.26';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -1270,6 +1285,10 @@ function svgBars(labels,series){
 let view='dashboard',cart=[],salesFilter='month',purFilter='month',expFilter='month',finFilter='month',reportRange='month',partiesFilter='all',partiesQuery='',chequeFilter='all',bankFilter='all',ledgerName='',ledgerFrom='',ledgerTo='',invoiceRef=null,invBack='reports';
 let ledgerTab='sales';
 const KIND={sale:['green','فروش'],purchase:['blue','خرید'],expense:['red','هزینه'],receipt:['green','دریافت'],payment:['amber','پرداخت'],cheque:['gray','چک'],bounce:['red','برگشت چک'],opening:['amber','افتتاحیه'],'sale-return':['amber','برگشت فروش'],'purchase-return':['blue','برگشت خرید']};
+function buildMainNav(){
+ const n=$('#mainnav');if(!n)return;
+ n.innerHTML=MENU_TILES.map(t=>'<button data-act="nav" data-view="'+t[0]+'" title="'+t[2]+'">'+t[1]+' '+t[2]+'</button>').join('');
+}
 function renderAll(){
  reconcile();save();
   ({dashboard:renderDashboard,stats:renderStats,retsales:()=>renderReturns('sale'),retpurchases:()=>renderReturns('purchase'),sales:renderSales,purchases:renderPurchases,expenses:renderExpenses,products:renderProducts,parties:renderParties,finance:renderFinance,cheques:renderCheques,banks:renderBanks,ledger:renderLedger,invoice:renderInvoice,reports:renderReports,settings:renderSettings})[view]();
@@ -1278,7 +1297,7 @@ function showView(v,opts){
  if(!(opts&&opts.fromBack)&&v!==view&&view)viewStack.push(view);
  view=v;
  $$('.view').forEach(s=>s.classList.toggle('hidden',s.id!=='view-'+v));
- $$('#sidebar [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
+ $$('#sidebar [data-view],#mainnav [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
  window.scrollTo({top:0});
  renderAll();
  updateBackBtn();
@@ -1328,10 +1347,8 @@ const TILE_GROUPS=[
  ['تنظیمات',['settings']]];
 function renderDashboard(){
  const el=$('#view-dashboard');
- const tile=id=>{const t=MENU_TILES.find(x=>x[0]===id);return '<button class="tile" data-act="nav" data-view="'+t[0]+'"><span class="tile-ic">'+t[1]+'</span><b>'+t[2]+'</b><small>'+t[3]+'</small></button>'};
- const secs=TILE_GROUPS.map((g,gi)=>'<div class="tilegroup" data-tg="'+gi+'"><h4>'+g[0]+'</h4><div class="tiles">'+g[1].map(tile).join('')+'</div></div>').join('');
- const hnav='<div class="homenav"><div class="hnav-in">'+['همه'].concat(TILE_GROUPS.map(g=>g[0])).map((n,i)=>'<button class="htab'+(i?'':' on')+'" data-act="htab" data-tg="'+(i-1)+'">'+n+'</button>').join('')+'</div></div>';
- el.innerHTML=hnav+secs;
+ el.innerHTML='<div class="welcomecard"><div class="wic">🧾</div><b>سامانهٔ حسابداری فروشگاهی</b>'
+  +'<small>هر بخشی که لازم دارید در نوار بالای صفحه هست: ثبت فروش و خرید، برگشت‌ها، هزینه، دریافت و پرداخت، بانک، چک، کالاها، طرف حساب‌ها، گزارش‌ها و تنظیمات.</small></div>';
 }
 function renderStats(){
  const el=$('#view-stats');
@@ -2951,9 +2968,6 @@ document.addEventListener('click',e=>{
  const act=t.dataset.act;
  const A={
   nav:()=>{showView(t.dataset.view,t.dataset.back?{fromBack:true}:undefined);$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show')},
-  htab:()=>{const tg=t.dataset.tg;
-   document.querySelectorAll('#view-dashboard .htab').forEach(b=>b.classList.toggle('on',b===t));
-   document.querySelectorAll('#view-dashboard .tilegroup').forEach(s=>s.classList.toggle('hidden',tg!=='-1'&&s.dataset.tg!==tg));},
   'ledger-tab':()=>{ledgerTab=t.dataset.tab;renderReports()},
   'app-back':()=>{appGoBack();$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show')},
   hamburger:()=>{$('#sidebar').classList.toggle('open');$('#scrim').classList.toggle('show')},
@@ -3130,6 +3144,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();if(jal
 db=load()||seed();
 migrate();
 applyPrefs();
+buildMainNav();
 setTimeout(function(){try{checkUpdate(true)}catch(e){}},2500);
 $('#todayDate').textContent=new Intl.DateTimeFormat('fa-IR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
 showView('dashboard');
