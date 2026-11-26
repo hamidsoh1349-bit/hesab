@@ -943,7 +943,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.0.31';
+const APP_VER='1.0.32';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -1696,17 +1696,19 @@ function renderPartyRows(){
   return '<tr><td>'+esc(c.name)+regSub+'</td><td class="nowrap">'+roleBadges(c.name).map(r=>'<span class="badge '+r[0]+'">'+r[1]+'</span>').join(' ')+'</td>'
   +'<td class="nowrap">'+fmt(c.debit)+'</td><td class="nowrap">'+fmt(c.credit)+'</td>'
   +'<td class="nowrap"><b>'+fmt(Math.abs(c.balance))+'</b> <span class="badge '+dir[0]+'">'+dir[1]+'</span></td>'
-  +'<td class="nowrap"><button class="btn sm primary" data-act="ledger-open" data-name="'+esc(c.name)+'">ریز معین</button>'+(reg?'<button class="btn sm" data-act="party-edit" data-id="'+reg.id+'" title="ویرایش مشخصات طرف حساب">✎ مشخصات</button>':'')+(reg&&c.debit===0&&c.credit===0&&!db.openings[c.name]?'<button class="ibtn" data-act="party-del" data-id="'+reg.id+'" title="حذف طرف حساب">🗑</button>':'')+'</td></tr>';
+  +'<td class="nowrap"><button class="btn sm primary" data-act="ledger-open" data-name="'+esc(c.name)+'">ریز معین</button>'
+  +'<button class="btn sm" data-act="party-edit" data-id="'+(reg?reg.id:'')+'" data-name="'+esc(c.name)+'" title="ویرایش مشخصات طرف حساب">✎ مشخصات</button>'
+  +'<button class="ibtn" data-act="party-del" data-id="'+(reg?reg.id:'')+'" data-name="'+esc(c.name)+'" title="حذف طرف حساب">🗑</button></td></tr>';
  }).join(''):'<tr><td colspan="6">'+empty('طرف حسابی یافت نشد')+'</td></tr>';
  const t=allParties().map(n=>ledgerOf(n));
  $('#party-sum').innerHTML='جمع مانده بدهکار: <b class="minus">'+money(sum(t.filter(x=>x.balance>0).map(x=>x.balance)))+'</b> — جمع مانده بستانکار: <b class="plus">'+money(-sum(t.filter(x=>x.balance<0).map(x=>x.balance)))+'</b>';
 }
 
 /* ---------- ثبت و ویرایش مشخصات طرف حساب ---------- */
-function partyModal(id){
+function partyModal(id,name){
  const p=id?(db.parties||[]).find(x=>x.id===id):null;
- openModal('<h3 class="mtitle">'+(p?'✎ ویرایش مشخصات طرف حساب':'＋ ثبت طرف حساب جدید')+'</h3><form id="frm-party"'+(p?' data-id="'+p.id+'"':'')+'>'
- +'<label>نام و نام خانوادگی *</label><input id="pt-name" value="'+(p?esc(p.name):'')+'" placeholder="مثلاً حسین محمدی" required>'
+ openModal('<h3 class="mtitle">'+(p?'✎ ویرایش مشخصات طرف حساب':name?'ثبت مشخصات «'+esc(name)+'»':'＋ ثبت طرف حساب جدید')+'</h3><form id="frm-party"'+(p?' data-id="'+p.id+'"':'')+'>'
+ +'<label>نام و نام خانوادگی *</label><input id="pt-name" value="'+(p?esc(p.name):esc(name||''))+'" placeholder="مثلاً حسین محمدی" required>'
  +'<label>عنوان (اختیاری)</label><input id="pt-title" value="'+(p?esc(p.title||''):'')+'" placeholder="مثلاً مشتری عمده، تأمین‌کننده، مالک مغازه">'
  +'<label>شماره تماس (اختیاری)</label><input id="pt-phone" inputmode="tel" value="'+(p?esc(p.phone||''):'')+'" placeholder="مثلاً ۰۹۱۲۳۴۵۶۷۸۹">'
  +'<label>آدرس (اختیاری)</label><input id="pt-address" value="'+(p?esc(p.address||''):'')+'" placeholder="مثلاً تهران، خیابان ولیعصر، پلاک ۱۲">'
@@ -3175,10 +3177,39 @@ document.addEventListener('click',e=>{
   'edit-cheque':()=>chequeModal(t.dataset.id),
   'edit-payment':()=>paymentModal('','',t.dataset.id),
   'edit-bank-tx':()=>bankTxModal('',t.dataset.id),
-  'party-del':()=>{const p=(db.parties||[]).find(x=>x.id===t.dataset.id);if(!p)return;
-   const L=ledgerOf(p.name);
-   if(L.debit!==0||L.credit!==0||db.openings[p.name])return toast('این طرف حساب گردش دارد و قابل حذف نیست؛ فقط مشخصاتش قابل ویرایش است','err');
-   ask('طرف حساب «'+p.name+'» حذف شود؟',()=>{db.parties=db.parties.filter(x=>x.id!==p.id);renderAll();toast('طرف حساب حذف شد')})},
+  'party-del':()=>{const reg=(db.parties||[]).find(x=>x.id===t.dataset.id)||null;
+   const name=reg?reg.name:(t.dataset.name||'');
+   if(!name)return;
+   const L=ledgerOf(name);
+   if(L.debit===0&&L.credit===0&&!db.openings[name]){
+    ask('طرف حساب «'+name+'» حذف شود؟',()=>{db.parties=(db.parties||[]).filter(x=>x.id!==reg.id);renderAll();toast('طرف حساب حذف شد')});
+    return}
+   /* گردش دارد: همهٔ سندهای او با اصلاح موجودی انبار حذف می‌شود */
+   const sales=db.sales.filter(s=>s.customer===name);
+   const purs=db.purchases.filter(s=>s.supplier===name);
+   const pays=db.payments.filter(s=>s.name===name);
+   const rets=(db.returns||[]).filter(r=>r.party===name);
+   const chqs=db.cheques.filter(c=>c.name===name&&!/^expense:/.test(c.ref||''));
+   const exps=db.expenses.filter(e=>e.party===name).length;
+   const parts=[[sales.length,'فاکتور فروش'],[purs.length,'فاکتور خرید'],[rets.length,'سند برگشت'],[pays.length,'دریافت/پرداخت'],[chqs.length,'چک']].filter(x=>x[0]).map(x=>x[0]+' '+x[1]);
+   const msg=parts.length?('سندهای او شامل '+parts.join('، ')+' حذف می‌شود'+(exps?' و اتصال '+exps+' هزینه به او قطع می‌شود':'')):('اتصال '+exps+' هزینه به او قطع می‌شود');
+   ask('طرف حساب «'+name+'» گردش دارد. '+msg+'، موجودی کالاها اصلاح می‌گردد و این کار برگشت‌پذیر نیست. ادامه می‌دهید؟',()=>{
+    rets.forEach(r=>{r.items.forEach(it=>{const p=db.products.find(x=>x.id===it.pid);if(p)p.stock+=r.type==='sale'?-it.qty:it.qty})});
+    db.returns=(db.returns||[]).filter(r=>r.party!==name);
+    sales.forEach(s=>{s.items.forEach(it=>{const p=db.products.find(x=>x.id===it.pid);if(p)p.stock+=it.qty})});
+    db.sales=db.sales.filter(s=>s.customer!==name);
+    purs.forEach(s=>{s.items.forEach(it=>{const pr=db.products.find(x=>x.id===it.pid);if(pr)pr.stock=Math.max(0,pr.stock-it.qty)});
+     if(s.chequeId)db.cheques=db.cheques.filter(x=>x.id!==s.chequeId)});
+    db.purchases=db.purchases.filter(s=>s.supplier!==name);
+    db.payments=db.payments.filter(s=>s.name!==name);
+    /* چک‌های متصل به هزینهٔ او می‌مانند (عملیات بانکی واقعی) فقط بی‌نام می‌شوند */
+    db.cheques=db.cheques.filter(c=>c.name!==name||/^expense:/.test(c.ref||''));
+    db.cheques.forEach(c=>{if(c.name===name)c.name=''});
+    db.expenses.forEach(e=>{if(e.party===name)e.party=''});
+    if(db.openings&&db.openings[name])delete db.openings[name];
+    db.parties=(db.parties||[]).filter(x=>!reg||x.id!==reg.id);
+    renderAll();toast('طرف حساب و همهٔ سندهایش حذف شد')});
+  },
   'open-expense':()=>expenseModal(),
   'open-product':()=>productModal(),
   'edit-product':()=>productModal(t.dataset.id),
@@ -3192,7 +3223,7 @@ document.addEventListener('click',e=>{
  'check-update':()=>checkUpdate(false),
  'dl-latest':()=>startInstall(APP_VER,'https://github.com/hamidsoh1349-bit/hesab-releases/releases/latest/download/hesabdar-release.apk'),
  'party-new':()=>partyModal(),
- 'party-edit':()=>partyModal(t.dataset.id),
+ 'party-edit':()=>partyModal(t.dataset.id,t.dataset.name),
  'add-rt-item':()=>addRtItemRow($('#frm-return2')?$('#frm-return2').dataset.type:'sale'),
  'del-rt-item':()=>{const rw=t.closest('.rti-row');if(rw)rw.remove()},
  'invoice-ret':()=>{const r=(db.returns||[]).find(x=>x.id===t.dataset.id);if(r)openReturnInvoice(r)},
