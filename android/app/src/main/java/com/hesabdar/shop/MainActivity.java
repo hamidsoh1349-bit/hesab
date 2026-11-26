@@ -358,8 +358,8 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        // دکمهٔ برگشت گوشی = کلید «برگشت» داخل برنامه (پشتهٔ صفحات)؛
-        // در داشبورد و بدون تاریخچه، اپ بسته می‌شود
-        wv.evaluateJavascript("window.appGoBack?window.appGoBack():null", null);
+        // دکمهٔ برگشت گوشی: اول پنجرهٔ باز/تقویم/منوی کشویی بسته می‌شود، بعد پشتهٔ صفحات؛
+        // در صفحهٔ خانه خروج فقط با دو بار زدن پشت سر هم انجام می‌شود
+        wv.evaluateJavascript("window.androidBack?window.androidBack():window.appGoBack?window.appGoBack():null", null);
     }
 }

@@ -943,7 +943,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.0.29';
+const APP_VER='1.0.30';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -1363,8 +1363,9 @@ function renderDrawer(){
   +'<p class="note">داده‌ها فقط در همین مرورگرِ همین دستگاه ذخیره می‌شوند؛ هر از گاهی فایل پشتیبان بگیرید.</p>';
  $('#drawer-body').innerHTML=h;
  $$('#drawer [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view&&(!b.dataset.tab||b.dataset.tab===ledgerTab)));
+ updateBackBtn();
 }
-function openDrawer(k){drawerKey=(drawerKey===k)?null:k;renderDrawer()}
+function openDrawer(k){drawerKey=(drawerKey===k)?null:k;if(!drawerKey)backToDrawer=null;renderDrawer()}
 function closeDrawer(){drawerKey=null;renderDrawer()}
 function updateNavActive(){
  const inOps=NAV_GROUPS[0].items.some(it=>it.v===view)||NAV_GROUPS[1].items.some(it=>it.v===view);
@@ -1380,6 +1381,7 @@ function renderAll(){
 }
 function showView(v,opts){
  if(!(opts&&opts.fromBack)&&v!==view&&view)viewStack.push(view);
+ if(!(opts&&(opts.fromBack||opts.fromDrawer)))backToDrawer=null;
  view=v;
  closeDrawer();
  $$('.view').forEach(s=>s.classList.toggle('hidden',s.id!=='view-'+v));
@@ -1391,13 +1393,29 @@ function showView(v,opts){
 }
 /* پشتهٔ ناوبری برای کلید برگشت */
 const viewStack=[];
-function updateBackBtn(){const b=$('#btn-back');if(b)b.classList.toggle('hidden',view==='dashboard')}
+let backToDrawer=null;
+function updateBackBtn(){const b=$('#btn-back');if(b){b.classList.toggle('hidden',view==='dashboard');b.textContent='→ '+(backToDrawer==='reports'?'منوی گزارش':backToDrawer==='ops'?'منوی عملیات':backToDrawer==='backup'?'پشتیبانی':'برگشت')}}
 function appGoBack(){
+ if(backToDrawer){const k=backToDrawer;backToDrawer=null;openDrawer(k);return}
  if(viewStack.length)showView(viewStack.pop(),{fromBack:true});
  else if(view!=='dashboard')showView('dashboard',{fromBack:true});
  else if(window.HesabAndroid&&window.HesabAndroid.exitApp)window.HesabAndroid.exitApp();
 }
 window.appGoBack=appGoBack;
+/* کلید بازگشت گوشی: اول پنجرهٔ باز/تقویم/منوی کشویی بسته می‌شود، بعد پشتهٔ صفحات؛
+   خروج از برنامه فقط با دو بار زدن پشت سر هم در صفحهٔ خانه */
+let lastBackTs=0;
+function androidBack(){
+ const ov=$('#overlay');
+ if(ov&&ov.classList.contains('show')){closeModal();return}
+ if(jalPop&&jalPop.classList.contains('show')){jalPop.classList.remove('show');return}
+ if(drawerKey){backToDrawer=null;closeDrawer();return}
+ if(view!=='dashboard'){appGoBack();return}
+ const n=Date.now();
+ if(n-lastBackTs<2200){if(window.HesabAndroid&&window.HesabAndroid.exitApp)window.HesabAndroid.exitApp()}
+ else{lastBackTs=n;toast('برای خروج از برنامه، دکمهٔ برگشت را دوباره بزنید')}
+}
+window.androidBack=androidBack;
 const card=(t,v,sub,ic)=>'<div class="card"><div class="ic">'+ic+'</div><div class="t">'+t+'</div><div class="v">'+v+'</div>'+(sub?'<div class="sub">'+sub+'</div>':'')+'</div>';
 const tom=n=>fmt(n)+'<span class="unit">تومان</span>';
 /* انتخاب اندازهٔ کاغذ چاپ در دسترس کاربر — قبل از زدن دکمهٔ چاپ */
@@ -1540,6 +1558,15 @@ function statsCharts(){
 
 const retTotal=(id,type)=>sum((db.returns||[]).filter(r=>r.type===type&&r.refId===id).map(r=>r.total));
 const retProfitLoss=id=>sum((db.returns||[]).filter(r=>r.type==='sale'&&r.refId===id).flatMap(r=>r.items).map(it=>(it.price-(it.cost||0))*it.qty));
+/* ---------- ثبت‌های اخیر در صفحات ثبت: نمایش + ویرایش + حذف سریع ---------- */
+function recentRows(arr,n){return [...arr].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,n)}
+function recentPanel(rows,emptyMsg){return '<div class="panel"><h3>ثبت‌های اخیر</h3><div class="list">'+(rows.length?rows.join(''):'<div class="muted small">'+emptyMsg+'</div>')+'</div><div class="sumline">نمایش، ویرایش و حذف همهٔ ثبت‌ها در «گزارش» ← بخش مربوطه هم موجود است.</div></div>'}
+function recSales(){return recentRows(db.sales,5).map(s=>'<div class="tx"><span>🧾 <b>فاکتور فروش '+invNoStr(s.no,db.settings.invSeries)+'</b> — '+faDate(s.date)+(s.customer?' — '+esc(s.customer):'')+' — <b>'+fmt(s.total)+'</b> تومان</span><span class="nowrap"><button class="btn sm" data-act="invoice-sale" data-id="'+s.id+'">پیش‌نمایش</button><button class="btn sm" data-act="edit-sale" data-id="'+s.id+'">ویرایش</button><button class="btn sm" data-act="del-sale" data-id="'+s.id+'">حذف</button></span></div>')}
+function recPurchases(){return recentRows(db.purchases,5).map(p=>'<div class="tx"><span>🛍 <b>فاکتور خرید '+invNoStr(p.no,db.settings.purSeries)+'</b> — '+faDate(p.date)+' — '+esc(p.supplier)+' — <b>'+fmt(p.total)+'</b> تومان</span><span class="nowrap"><button class="btn sm" data-act="invoice-purchase" data-id="'+p.id+'">پیش‌نمایش</button><button class="btn sm" data-act="edit-purchase" data-id="'+p.id+'">ویرایش</button><button class="btn sm" data-act="del-purchase" data-id="'+p.id+'">حذف</button></span></div>')}
+function recExpenses(){return recentRows(db.expenses,5).map(e=>'<div class="tx"><span>💸 '+faDate(e.date)+' — '+esc(e.cat)+(e.note?' — '+esc(e.note):'')+' — <b>'+fmt(e.amount)+'</b> تومان</span><span class="nowrap"><button class="btn sm" data-act="edit-expense" data-id="'+e.id+'">ویرایش</button><button class="btn sm" data-act="del-expense" data-id="'+e.id+'">حذف</button></span></div>')}
+function recFin(){return recentRows([...db.payments.map(p=>({k:'cash',d:p.date,r:p})),...db.cheques.map(c=>({k:'chq',d:c.date,r:c}))],5).map(x=>{
+ if(x.k==='cash'){const p=x.r;return '<div class="tx"><span>'+(p.dir==='in'?'⬇️ دریافت':'⬆️ پرداخت')+' — '+esc(p.name)+' — <b>'+fmt(p.amount)+'</b> تومان — '+faDate(p.date)+'</span><span class="nowrap"><button class="btn sm" data-act="edit-payment" data-id="'+p.id+'">ویرایش</button><button class="btn sm" data-act="del-payment" data-id="'+p.id+'">حذف</button></span></div>'}
+ const c=x.r;return '<div class="tx"><span>📝 چک '+(c.dir==='in'?'دریافتی':'صادره')+' — '+esc(c.name)+(c.no?' — شماره '+esc(c.no):'')+' — <b>'+fmt(c.amount)+'</b> تومان — سررسید '+faDate(c.due)+'</span><span class="nowrap"><button class="btn sm" data-act="edit-cheque" data-id="'+c.id+'">ویرایش</button><button class="btn sm" data-act="del-cheque" data-id="'+c.id+'">حذف</button></span></div>'})}
 function renderSales(){
  const el=$('#view-sales');
  el.innerHTML='<div class="viewhead"><h2>ثبت فروش</h2><div class="hactions">'
@@ -1547,7 +1574,7 @@ function renderSales(){
   
   +'<div class="regpanel">'
   +'<button class="regcard" data-act="open-sale"><span class="ric">🧾</span><b>ثبت فاکتور فروش</b><small>نقدی یا نسیه، چند قلمی با محاسبهٔ خودکار مبلغ و سود</small></button>'
-  +'</div>';
+  +'</div>'+recentPanel(recSales(),'هنوز فروشی ثبت نشده است');
 }
 function salesLedgerHtml(){
  const list=db.sales.filter(s=>salesFilter==='all'||(salesFilter==='today'?s.date===today():inMonth(s.date)))
@@ -1577,7 +1604,7 @@ function renderPurchases(){
   
   +'<div class="regpanel">'
   +'<button class="regcard" data-act="open-purchase"><span class="ric">🧾</span><b>ثبت فاکتور خرید</b><small>نقدی، نسیه یا با چک — با افزودن خودکار به انبار</small></button>'
-  +'</div>';
+  +'</div>'+recentPanel(recPurchases(),'هنوز خریدی ثبت نشده است');
 }
 function purchasesLedgerHtml(){
  const list=db.purchases.filter(p=>purFilter==='all'||inMonth(p.date)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
@@ -1607,7 +1634,7 @@ function renderExpenses(){
   
   +'<div class="regpanel">'
   +'<button class="regcard" data-act="open-expense"><span class="ric">💸</span><b>ثبت هزینه</b><small>اجاره، قبوض، حقوق، حمل‌ونقل و متفرقه — نقدی، نسیه یا چک</small></button>'
-  +'</div>';
+  +'</div>'+recentPanel(recExpenses(),'هنوز هزینه‌ای ثبت نشده است');
 }
 function expensesLedgerHtml(){
  const list=db.expenses.filter(e=>expFilter==='all'||inMonth(e.date)).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
@@ -1724,7 +1751,7 @@ function renderFinance(){
   +'<button class="regcard" data-act="open-payment" data-dir="in"><span class="ric">⬇️</span><b>ثبت دریافت وجه</b><small>نقدی یا چک از طرف حساب — بدهی او کم می‌شود</small></button>'
   +'<button class="regcard" data-act="open-payment" data-dir="out"><span class="ric">⬆️</span><b>ثبت پرداخت وجه</b><small>نقدی یا چک به طرف حساب — بدهی ما کم می‌شود</small></button>'
   +'</div>'
-  +'<div class="sumline" style="margin-top:14px">💵 موجودی صندوق: <b>'+tom(cashBalance())+'</b> (نقد + فروش نقدی + چک وصول‌شده − خرید و هزینهٔ نقدی و چک‌های پاس‌شده)</div>';
+  +'<div class="sumline" style="margin-top:14px">💵 موجودی صندوق: <b>'+tom(cashBalance())+'</b> (نقد + فروش نقدی + چک وصول‌شده − خرید و هزینهٔ نقدی و چک‌های پاس‌شده)</div>'+recentPanel(recFin(),'هنوز دریافت یا پرداختی ثبت نشده است');
 }
 function financeLedgerHtml(){
  const all=[...db.payments.map(p=>({kind:'cash',id:p.id,date:p.date,name:p.name,dir:p.dir,amount:p.amount,note:p.note})),
@@ -3037,10 +3064,10 @@ function bankModal(id){
  openModal('<h3 class="mtitle">'+(b?'ویرایش حساب بانکی':'حساب بانکی جدید')+'</h3>'
  +(hasTx?'<p class="muted small">این حساب گردش دارد؛ فقط نام قابل ویرایش است.</p>':'')
  +'<form id="frm-bank"><label>نام حساب (مثلاً بانک ملی — جاری ۱۲۳۴)</label><input id="bk-name" value="'+(b?esc(b.name):'')+'" placeholder="بانک — نوع حساب و شماره">'
- +(b&&!hasTx?'<label>موجودی اول دوره (تومان)</label><input id="bk-open" data-money value="'+(b.opening?(+b.opening).toLocaleString('en-US'):'0')+'">':'')
+ +((!b||!hasTx)?'<label>موجودی اول دوره (تومان)</label><input id="bk-open" data-money value="'+(b&&b.opening?(+b.opening).toLocaleString('en-US'):'0')+'">':'')
  +'<div class="factions"><button type="button" class="btn" data-act="close-modal">انصراف</button><button class="btn primary">ذخیرهٔ حساب</button></div></form>');
  $('#modalBody').dataset.editId=b?b.id:'';
- if(b&&!hasTx)bindMoneyInputs($('#modalBody'));
+ if(!b||!hasTx)bindMoneyInputs($('#modalBody'));
 }
 function bankTxModal(kind,editId){
  if(!db.banks.length)return toast('اول یک حساب بانکی بسازید','err');
@@ -3067,7 +3094,7 @@ function submitBank(){
   const noTx=!(db.bankTx||[]).some(t=>t.bankId===b.id||t.toBankId===b.id);
   b.name=name;
   if(noTx&&$('#bk-open'))b.opening=parseMoney($('#bk-open'));
- }else db.banks.push({id:uid(),name:name,opening:parseMoney($('#bk-open'))});
+ }else db.banks.push({id:uid(),name:name,opening:$('#bk-open')?parseMoney($('#bk-open')):0});
  save();closeModal();renderAll();toast('حساب بانکی ذخیره شد ✅');
 }
 function submitBankTx(){
@@ -3109,9 +3136,9 @@ document.addEventListener('click',e=>{
  const act=t.dataset.act;
  const A={
   nav:()=>{showView(t.dataset.view,t.dataset.back?{fromBack:true}:undefined);$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show')},
-  navsub:()=>{if(t.dataset.tab)ledgerTab=t.dataset.tab;closeDrawer();showView(t.dataset.view);$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show')},
-  bnav:()=>{const k=t.dataset.b;if(k==='home'){closeDrawer();if(view!=='dashboard')showView('dashboard')}else openDrawer(k)},
-  'drawer-close':()=>closeDrawer(),
+  navsub:()=>{if(t.dataset.tab)ledgerTab=t.dataset.tab;backToDrawer=drawerKey;closeDrawer();showView(t.dataset.view,{fromDrawer:true});$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show')},
+  bnav:()=>{const k=t.dataset.b;if(k==='home'){backToDrawer=null;closeDrawer();if(view!=='dashboard')showView('dashboard')}else openDrawer(k)},
+  'drawer-close':()=>{backToDrawer=null;closeDrawer()},
   'ledger-tab':()=>{ledgerTab=t.dataset.tab;renderReports()},
   'app-back':()=>{appGoBack();$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show')},
   hamburger:()=>{$('#sidebar').classList.toggle('open');$('#scrim').classList.toggle('show')},
@@ -3289,7 +3316,7 @@ document.addEventListener('submit',e=>{
  }
 });
 $('#overlay').addEventListener('click',e=>{if(e.target.id==='overlay')closeModal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();if(jalPop)jalPop.classList.remove('show')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();if(jalPop)jalPop.classList.remove('show');if(drawerKey){backToDrawer=null;closeDrawer()}}});
 
 /* ---------- شروع ---------- */
 db=load()||seed();
