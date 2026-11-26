@@ -943,7 +943,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.0.30';
+const APP_VER='1.0.31';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -3036,10 +3036,14 @@ function renderBanks(){
  el.innerHTML='<div class="viewhead"><h2>امور بانکی</h2><div class="hactions">'
   +'<button class="btn" data-act="open-bank">＋ حساب جدید</button></div></div>'
 
+  /* نام حساب‌ها در ابتدای صفحه */
+  +(db.banks.length?'<div class="panel"><h3>حساب‌های من</h3><div class="list">'+db.banks.map(b=>'<div class="tx"><span>🏦 <b>'+esc(b.name)+'</b> — موجودی: <b class="'+(bankBalance(b.id)>=0?'plus':'minus')+'">'+tom(bankBalance(b.id))+'</b></span><span class="nowrap"><button class="btn sm" data-act="open-bank" data-id="'+b.id+'">ویرایش</button><button class="btn sm" data-act="del-bank" data-id="'+b.id+'">حذف</button></span></div>').join('')+'</div></div>':empty('هنوز حساب بانکی نساخته‌اید؛ با «＋ حساب جدید» شروع کنید'))
+
+  /* فقط دو گزینه؛ علت عملیات با «بابت» در فرم انتخاب می‌شود */
   +'<div class="regpanel">'
-  +(db.banks.length?[['in','⬇️','واریز به حساب','ثبت وصول چک یا واریز نقدی'],['out','⬆️','برداشت از حساب','برداشت نقدی یا پرداخت چک'],['fee','🧾','کارمزد بانکی','کسر کارمزد از حساب'],['interest','📈','سود و بهره','افزودن سود به حساب'],['transfer','↔','انتقال بین حساب‌ها','جابه‌جایی بین دو حساب خودتان'],['from-cash','💵','از صندوق به بانک','انتقال نقد صندوق به بانک'],['to-cash','💵','از بانک به صندوق','برداشت نقدی از بانک']].map(c=>'<button class="regcard" data-act="bank-tx" data-kind="'+c[0]+'"><span class="ric">'+c[1]+'</span><b>'+c[2]+'</b><small>'+c[3]+'</small></button>').join(''):'')
-  +'</div>'
-  +(db.banks.length?'<div class="panel"><h3>حساب‌های من</h3><div class="list">'+db.banks.map(b=>'<div class="tx"><span>🏦 <b>'+esc(b.name)+'</b> — موجودی: <b class="'+(bankBalance(b.id)>=0?'plus':'minus')+'">'+tom(bankBalance(b.id))+'</b></span><span class="nowrap"><button class="btn sm" data-act="open-bank" data-id="'+b.id+'">ویرایش</button><button class="btn sm" data-act="del-bank" data-id="'+b.id+'">حذف</button></span></div>').join('')+'</div></div>':empty('هنوز حساب بانکی نساخته‌اید؛ با «＋ حساب جدید» شروع کنید'));
+  +'<button class="regcard" data-act="bank-tx" data-kind="recv"><span class="ric">⬇️</span><b>دریافت به حساب</b><small>بابت: واریز به حساب، سود و بهره، از صندوق به بانک، انتقال بین حساب‌ها</small></button>'
+  +'<button class="regcard" data-act="bank-tx" data-kind="pay"><span class="ric">⬆️</span><b>پرداخت از حساب</b><small>بابت: برداشت از حساب، کارمزد بانکی، از بانک به صندوق، انتقال بین حساب‌ها</small></button>'
+  +'</div>';
 }
 function banksLedgerHtml(){
  const list=(db.bankTx||[]).filter(t=>bankFilter==='all'||t.bankId===bankFilter||t.toBankId===bankFilter)
@@ -3073,16 +3077,31 @@ function bankTxModal(kind,editId){
  if(!db.banks.length)return toast('اول یک حساب بانکی بسازید','err');
  const t0=editId?(db.bankTx||[]).find(x=>x.id===editId):null;
  if(t0)kind=t0.kind;
+ /* جهت عملیات: دریافت یا پرداخت — علت دقیق با «بابت» در فرم انتخاب می‌شود؛
+    ویرایش انتقالِ قدیمی از دید حساب مبدأ (پرداخت) باز می‌شود */
+ let dir=(kind==='pay'||kind==='out'||kind==='fee'||kind==='to-cash')?'out':'in';
+ if(kind==='transfer')dir='out';
+ const REASONS=dir==='in'
+  ?[['in','واریز به حساب'],['interest','سود و بهره'],['from-cash','از صندوق به بانک'],['transfer','انتقال بین حساب‌ها']]
+  :[['out','برداشت از حساب'],['fee','کارمزد بانکی'],['to-cash','از بانک به صندوق'],['transfer','انتقال بین حساب‌ها']];
+ const want=t0?t0.kind:(dir==='in'?'in':'out');
+ const rs=REASONS.map(r=>'<option value="'+r[0]+'"'+(want===r[0]?' selected':'')+'>'+r[1]+'</option>').join('');
  const opts=db.banks.map(b=>'<option value="'+b.id+'"'+(t0&&t0.bankId===b.id?' selected':'')+'>'+esc(b.name)+'</option>').join('');
- const needTwo=kind==='transfer';
- const title={in:'⬇️ واریز به حساب',out:'⬆️ برداشت از حساب',fee:'🧾 کارمزد بانکی',interest:'📈 سود و بهره',transfer:'↔ انتقال بین حساب‌ها','to-cash':'💵 از بانک به صندوق','from-cash':'💵 از صندوق به بانک'}[kind]||'گردش بانکی';
- openModal('<h3 class="mtitle">'+(t0?'✎ ویرایش گردش — '+title:title)+'</h3><form id="frm-banktx" data-kind="'+kind+'"'+(t0?' data-edit-id="'+t0.id+'"':'')+'>'
- +'<label>'+(needTwo?'از حساب':'حساب')+'</label><select id="bt-bank">'+opts+'</select>'
- +(needTwo?'<label>به حساب</label><select id="bt-tobank">'+db.banks.map(b=>'<option value="'+b.id+'"'+(t0&&t0.toBankId===b.id?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select>':'')
+ const title=dir==='in'?'⬇️ دریافت به حساب':'⬆️ پرداخت از حساب';
+ openModal('<h3 class="mtitle">'+(t0?'✎ ویرایش گردش — '+(BTX_LABEL[kind]||'گردش'):title)+'</h3><form id="frm-banktx" data-dir="'+dir+'"'+(t0?' data-edit-id="'+t0.id+'"':'')+'>'
+ +'<label id="bt-bank-lb">'+(kind==='transfer'?(dir==='out'?'از حساب':'به حساب'):'حساب')+'</label><select id="bt-bank">'+opts+'</select>'
+ +'<div id="bt-other-wrap" style="display:'+(kind==='transfer'?'block':'none')+'"><label>'+(dir==='out'?'به حساب':'از حساب')+'</label><select id="bt-other">'+db.banks.map(b=>'<option value="'+b.id+'"'+(t0&&t0.toBankId===b.id?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select></div>'
+ +'<label>بابت</label><select id="bt-reason">'+rs+'</select>'
  +'<label>مبلغ (تومان)</label><input id="bt-amt" data-money value="'+(t0?t0.amount.toLocaleString('en-US'):'')+'" placeholder="مثلاً ۵۰۰٬۰۰۰">'
  +jdateInput('bt-date',t0?t0.date:today(),'تاریخ')
- +'<label>شرح (اختیاری)</label><input id="bt-note" value="'+(t0?esc(t0.note||''):'')+'" placeholder="'+(kind==='in'?'مثلاً واریز وصول چک …':kind==='out'?'مثلاً برداشت نقدی …':'')+'">'
+ +'<label>شرح (اختیاری)</label><input id="bt-note" value="'+(t0?esc(t0.note||''):'')+'" placeholder="'+(dir==='in'?'مثلاً واریز وصول چک …':'مثلاً برداشت نقدی …')+'">'
  +'<div class="factions"><button type="button" class="btn" data-act="close-modal">انصراف</button><button class="btn primary">'+(t0?'ذخیرهٔ تغییرات':'ثبت')+'</button></div></form>');
+ /* با تغییر «بابت»، انتخاب حساب دوم فقط برای «انتقال بین حساب‌ها» ظاهر می‌شود */
+ $('#bt-reason').addEventListener('change',function(){
+  const tr=this.value==='transfer';
+  $('#bt-other-wrap').style.display=tr?'block':'none';
+  $('#bt-bank-lb').textContent=tr?(dir==='out'?'از حساب':'به حساب'):'حساب';
+ });
  bindMoneyInputs($('#modalBody'));
 }
 function submitBank(){
@@ -3098,21 +3117,23 @@ function submitBank(){
  save();closeModal();renderAll();toast('حساب بانکی ذخیره شد ✅');
 }
 function submitBankTx(){
- const kind=$('#frm-banktx').dataset.kind;
+ const dir=$('#frm-banktx').dataset.dir;
+ const kind=$('#bt-reason').value;
  const editId=$('#frm-banktx').dataset.editId||'';
  const t0=editId?(db.bankTx||[]).find(x=>x.id===editId):null;
  const amount=parseMoney($('#bt-amt'));
  if(amount<=0)return toast('مبلغ را وارد کنید','err');
- const bankId=$('#bt-bank').value;
  const date=$('#bt-date').dataset.iso||today();
  const note=$('#bt-note').value.trim();
+ let bankId,to=null;
  if(kind==='transfer'){
-  const to=$('#bt-tobank').value;
+  /* پرداخت: حساب انتخابی مبدأ است؛ دریافت: حساب انتخابی مقصد است */
+  bankId=dir==='out'?$('#bt-bank').value:$('#bt-other').value;
+  to=dir==='out'?$('#bt-other').value:$('#bt-bank').value;
   if(to===bankId)return toast('حساب مبدأ و مقصد باید متفاوت باشند','err');
-  if(t0)Object.assign(t0,{bankId,toBankId:to,amount,date,note});
-  else db.bankTx.push({id:uid(),bankId:bankId,toBankId:to,date:date,kind:'transfer',amount:amount,note:note});
- }else if(t0)Object.assign(t0,{bankId,amount,date,note});
- else db.bankTx.push({id:uid(),bankId:bankId,date:date,kind:kind,amount:amount,note:note});
+ }else bankId=$('#bt-bank').value;
+ if(t0)Object.assign(t0,{bankId,toBankId:to,amount,date,note,kind:kind});
+ else db.bankTx.push({id:uid(),bankId:bankId,toBankId:to,date:date,kind:kind,amount:amount,note:note});
  save();closeModal();renderAll();
  toast((BTX_LABEL[kind]||'گردش')+' به مبلغ '+money(amount)+(t0?' ویرایش شد ✅':' ثبت شد ✅'));
 }
