@@ -1,0 +1,88 @@
+/* استایل ویژگی‌های افزوده — حسابدار فروشگاه */
+
+/* ---------- A-01 قفل PIN ---------- */
+#x-lock{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;
+ background:linear-gradient(160deg,#0b1b3a 0%,#0f3c92 100%);padding:16px}
+#x-lock.show{display:flex}
+.xlock-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px 22px;max-width:340px;width:100%;text-align:center;backdrop-filter:blur(6px)}
+.xlock-ic{font-size:44px}
+.xlock-card h2{margin:8px 0 4px;color:var(--tx)}
+.xlock-dots{display:flex;gap:10px;justify-content:center;margin:14px 0}
+.xlock-dots i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--mut);display:inline-block}
+.xlock-dots i.on{background:var(--pri);border-color:var(--pri)}
+.xlock-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.xlock-pad .xlk{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--tx);font-size:1.3em;padding:12px 0;border-radius:12px;cursor:pointer}
+.xlock-pad .xlk:active{background:rgba(255,255,255,.14)}
+#x-forgot{background:none;border:none;color:var(--mut);text-decoration:underline;cursor:pointer;margin-top:10px}
+
+/* ---------- E-01 ویزارد ---------- */
+#x-wizard{position:fixed;inset:0;z-index:9998;display:none;align-items:center;justify-content:center;background:rgba(4,10,24,.9);padding:16px}
+#x-wizard.show{display:flex}
+.xwiz-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;max-width:480px;width:100%;color:var(--tx)}
+.xwiz-steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.xwiz-steps span{font-size:.82em;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.07);color:var(--mut)}
+.xwiz-steps span.on{background:var(--pri);color:#fff}
+.xwiz-steps span.done{opacity:.6}
+.xwiz-card h2{margin:6px 0 12px}
+#x-wizard input[type=text],#x-wizard input[data-money]{width:100%}
+
+/* ---------- اجزای مشترک افزوده ---------- */
+.x-chips,.chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.07);border:1px solid var(--line);
+ border-radius:20px;padding:4px 10px;font-size:.85em;color:var(--tx);cursor:pointer}
+.chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.chip input[type=checkbox]{accent-color:var(--pri)}
+.chips button{margin:0 2px}
+.progress{height:8px;background:rgba(255,255,255,.1);border-radius:6px;overflow:hidden;margin:10px 0}
+.progress i{display:block;height:100%;background:var(--pri);border-radius:6px}
+.panel .frow3 select,.panel .frow3 input{width:100%}
+#x-searchbtn{cursor:pointer}
+
+/* ---------- تم روشن (E-03) — فقط چهرهٔ اصلی اپ؛ چاپ همیشه روشن است ---------- */
+body.theme-light{--bg:#eef2f8;--card:rgba(255,255,255,.9);--line:rgba(20,40,80,.14);--tx:#16233b;--mut:#5a6b86;--side:#ffffff}
+body.theme-light{background:linear-gradient(180deg,#dfe7f2 0%,#f2f5fa 100%)!important;color:var(--tx)}
+body.theme-light .panel{background:var(--card);border-color:var(--line);color:var(--tx)}
+body.theme-light .card{background:#fff;border-color:var(--line);color:var(--tx)}
+body.theme-light .tbl{color:var(--tx)}
+body.theme-light .tbl th{background:#f0f4fa;color:#16233b}
+body.theme-light .tbl td{border-color:var(--line);background:#fff;color:#16233b}
+body.theme-light .tbl tbody tr:nth-child(even) td{background:#f7f9fc}
+body.theme-light .table-wrap{background:#fff;border-color:var(--line)}
+body.theme-light .cart-total{background:#f0f4fa;color:#16233b}
+body.theme-light .regpanel .regcard{background:#fff;border-color:var(--line);color:#16233b}
+body.theme-light .instguide,body.theme-light .instbody{color:#16233b}
+body.theme-light .drawer,body.theme-light #drawer{background:#fff;color:#16233b}
+body.theme-light #drawer button{color:#16233b}
+body.theme-light #drawer button.active{background:#e8f1fd}
+body.theme-light .dtitle,body.theme-light .dsec{color:#16233b}
+body.theme-light .xlock-card{background:#fff;color:#16233b;border-color:var(--line)}
+body.theme-light .xwiz-card{background:#fff;color:#16233b;border-color:var(--line)}
+body.theme-light #x-searchbtn{color:#16233b}
+body.theme-light .progress{background:#e2e8f2}
+body.theme-light .badge{filter:saturate(1.1)}
+body.theme-light .badge.green{background:#e7f7ef;color:#0a7a45}
+body.theme-light .badge.red{background:#fdeaea;color:#b91c1c}
+body.theme-light .badge.amber{background:#fef5e7;color:#b45309}
+body.theme-light .badge.blue{background:#e8f1fd;color:#1d4ed8}
+body.theme-light .badge.gray{background:#eef1f6;color:#475569}
+body.theme-light .muted,body.theme-light .sub,body.theme-light .sumline{color:var(--mut)}
+body.theme-light .topbar{background:#fff;border-color:var(--line)}
+body.theme-light .topbar .apptitle{color:#16233b}
+body.theme-light #sidebar{background:#fff;border-color:var(--line)}
+body.theme-light #sidebar button{color:#2a3852}
+body.theme-light #sidebar button.active,body.theme-light #sidebar button:hover{background:#e8f1fd}
+body.theme-light #bottomnav{background:#fff;border-color:var(--line)}
+body.theme-light .viewhead h2,body.theme-light h3,body.theme-light h2{color:#16233b}
+body.theme-light input,body.theme-light select,body.theme-light textarea{background:#fff;border-color:var(--line);color:var(--tx)}
+body.theme-light .segopt{background:#f2f5fa;color:#16233b}
+body.theme-light .segopt.on{background:var(--pri);color:#fff}
+body.theme-light .toast{background:#16233b;color:#fff}
+body.theme-light .modal,body.theme-light #modalBody{background:#fff;color:var(--tx)}
+body.theme-light #overlay{background:rgba(10,20,40,.5)}
+body.theme-light .drawer,body.theme-light #drawer{background:#fff;color:var(--tx)}
+body.theme-light .empty,body.theme-light .note{color:var(--mut)}
+body.theme-light .plus{color:#0a7a45}
+body.theme-light .minus{color:#b91c1c}
+body.theme-light .profit{color:#0a7a45}
+/* چاپ همیشه زمینهٔ روشن */
+@media print{body.theme-light{background:#fff!important}}
