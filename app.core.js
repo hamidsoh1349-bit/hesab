@@ -157,6 +157,56 @@
   C.pinSet = pin => { const salt = pinSalt(); return { salt, hash: C.sha256hex(salt + ':' + pin) }; };
   C.pinCheck = (pin, rec) => !!rec && !!rec.salt && C.sha256hex(rec.salt + ':' + pin) === rec.hash;
 
+  /* ---------- پشتیبان رمزنگاری‌شده (G-03 پایه) — AES-GCM 256 با کلید مشتق‌شدهٔ PBKDF2 ----------
+     WebCrypto در مرورگر و Node (crypto.subtle) یکسان است؛ فایل خروجی پایه۶۴ با پاکت
+     {v,kdf,iter,salt,iv,ct} — کلید از گذرواژهٔ کاربر مشتق می‌شود و هرگز ذخیره نمی‌شود. */
+  const subtle = () => (typeof crypto !== 'undefined' && crypto.subtle) ? crypto.subtle : null;
+  C.hex = bytes => { let out = ''; bytes.forEach(b => out += b.toString(16).padStart(2, '0')); return out; };
+  C.unhex = h => {
+    const out = new Uint8Array(h.length >> 1);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(h.substr(i * 2, 2), 16);
+    return out;
+  };
+  C.b64 = s => {
+    const b = new TextEncoder().encode(String(s));
+    let str = '';
+    for (let i = 0; i < b.length; i++) str += String.fromCharCode(b[i]);
+    return btoa(str);
+  };
+  C.unb64 = s => {
+    const bin = atob(String(s).trim());
+    const b = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(b);
+  };
+  C._pbkdf2Key = async (pass, salt, iter) => {
+    const s = subtle();
+    const base = await s.importKey('raw', new TextEncoder().encode(String(pass)), 'PBKDF2', false, ['deriveKey']);
+    return s.deriveKey({ name: 'PBKDF2', salt, iterations: iter || 210000, hash: 'SHA-256' }, base,
+      { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  };
+  /* خروجی: رشتهٔ پایه۶۴ فایل .hesabenc — بدون گذرواژه غیرقابل بازکردن است */
+  C.encBackup = async (plain, pass) => {
+    const s = subtle();
+    if (!s) throw new Error('رمزنگاری در این محیط در دسترس نیست');
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await C._pbkdf2Key(pass, salt, 210000);
+    const ct = await s.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(String(plain)));
+    return C.b64(JSON.stringify({ v: 1, kdf: 'PBKDF2-SHA256', iter: 210000, salt: C.hex(salt), iv: C.hex(iv), ct: C.hex(new Uint8Array(ct)) }));
+  };
+  /* بازگشت: متن JSON اصلی — گذرواژهٔ غلط یا فایل دستکاری‌شده خطا می‌دهد (auth tag) */
+  C.decBackup = async (blob, pass) => {
+    const s = subtle();
+    if (!s) throw new Error('رمزگشایی در این محیط در دسترس نیست');
+    let env;
+    try { env = JSON.parse(C.unb64(blob)); } catch (e) { throw new Error('فایل پشتیبان معتبر نیست'); }
+    if (!env || env.v !== 1 || env.kdf !== 'PBKDF2-SHA256' || !env.salt || !env.iv || !env.ct) throw new Error('فرمت پشتیبان رمزنگاری‌شده شناخته نشد');
+    const key = await C._pbkdf2Key(pass, C.unhex(env.salt), +env.iter || 210000);
+    const pt = await s.decrypt({ name: 'AES-GCM', iv: C.unhex(env.iv) }, key, C.unhex(env.ct));
+    return new TextDecoder().decode(pt);
+  };
+
   /* ---------- CSV (A-05) — سازگار با اکسل فارسی ---------- */
   C.csvEscape = v => {
     let s = String(v == null ? '' : v);

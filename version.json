@@ -1,1 +1,1 @@
-{"version":"1.2.0","notes":"فاز ۶ — پل بومی اندروید: ورود با اثر انگشت در صفحهٔ قفل (دستگاه‌های دارای سنسور) و یادآور روزانهٔ ساعت ۸ صبح برای چک‌ها و اقساط نزدیک/معوق؛ مجوزهای نرم USE_FINGERPRINT و POST_NOTIFICATIONS.","apk":"https://github.com/hamidsoh1349-bit/hesab/releases/download/v1.2.0/hesabdar-1.2.0-release.apk"}
+{"version":"1.3.0","notes":"فاز ۷ — پشتیبان رمزنگاری‌شده (AES-GCM ۲۵۶ با گذرواژهٔ خودتان، مناسب ایمیل/ابری) و هشدار دادهٔ بزرگ پیش از خروجی JSON.","apk":"https://github.com/hamidsoh1349-bit/hesab/releases/download/v1.3.0/hesabdar-1.3.0-release.apk"}

@@ -547,6 +547,28 @@ test('درآمد متفرقهٔ بانکی ماندهٔ حساب بانکی را
   assert.equal(C.profitLoss(db, '2026-11-01', '2026-11-30').misc, 300000);
 });
 
+/* ---------- ۲۶ب. پشتیبان رمزنگاری‌شده (G-03 پایه — AES-GCM) ---------- */
+test('G-03: رمزنگاری و بازگشت پشتیبان با گذرواژه درست رفت‌وبرگشت کامل دارد', async () => {
+  const data = JSON.stringify({ hello: 'دادهٔ فارسی 🔒', sales: [1, 2, 3] });
+  const blob = await C.encBackup(data, 'رمز عبور عجیب ۱۲۳');
+  assert.ok(blob.startsWith('eyJ2Ijox')); /* پاکت JSON */
+  const back = await C.decBackup(blob, 'رمز عبور عجیب ۱۲۳');
+  assert.equal(back, data);
+});
+test('G-03: گذرواژهٔ غلط باز نمی‌کند و فایل دستکاری‌شده خطا می‌دهد', async () => {
+  const blob = await C.encBackup('{"a":1}', 'درست');
+  await assert.rejects(() => C.decBackup(blob, 'غلط'), /|/);
+  const env = JSON.parse(C.unb64(blob));
+  env.ct = env.ct.slice(0, -2) + 'zz'; /* دستکاری متن رمز */
+  await assert.rejects(() => C.decBackup(C.b64(JSON.stringify(env)), 'درست'));
+  await assert.rejects(() => C.decBackup(C.b64('این اصلا JSON نیست'), 'هرچه'));
+});
+test('G-03: هر بار salt و iv تازه — دو فایل از یک داده یکسان متفاوت‌اند', async () => {
+  const a = await C.encBackup('x', 'p');
+  const b = await C.encBackup('x', 'p');
+  assert.notEqual(a, b);
+});
+
 /* ---------- ۲۷. جمع‌بندی سازگاری: بازکردن JSON پشتیبان قدیمی در نسخهٔ جدید ---------- */
 test('خروجی JSON نسخهٔ جدید shape نسخهٔ قدیمی را نگه می‌دارد', () => {
   const db = fixture();

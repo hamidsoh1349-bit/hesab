@@ -1769,7 +1769,10 @@
       + '<button class="btn" data-act="import">⬆️ بازیابی از فایل</button>'
       + '<button class="btn" data-act="x-snap-now">📸 نسخهٔ فوری</button>'
       + '<button class="btn" data-act="x-snap-list">♻️ بازیابی نسخهٔ خودکار</button></div>'
-      + '<p class="muted small" style="margin-top:8px">پشتیبان خودکار هر ۶ ساعت + بعد از رویدادهای مهم (بستن دوره، بازیابی) — ' + faDig(db.settings.snapKeep) + ' نسخهٔ آخر نگه داشته می‌شود. هفته‌ای یک‌بار فایل JSON را جای امن ذخیره کنید.</p></div>'
+      + '<div class="divider">رمزنگاری‌شده (G-03) — برای ایمیل/حافظهٔ ابری امن</div>'
+      + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="x-enc-export">🔐 دریافت پشتیبان رمزنگاری‌شده</button>'
+      + '<button class="btn" data-act="x-enc-import">🔓 بازیابی پشتیبان رمزنگاری‌شده</button></div>'
+      + '<p class="muted small" style="margin-top:8px">حجم فعلی داده: <b>' + fmt(JSON.stringify(db).length / 1024) + 'KB</b> — پشتیبان خودکار هر ۶ ساعت + بعد از رویدادهای مهم (بستن دوره، بازیابی) — ' + faDig(db.settings.snapKeep) + ' نسخهٔ آخر نگه داشته می‌شود. فایل رمزنگاری‌شده با AES-GCM و گذرواژهٔ خودتان قفل می‌شود؛ گذرواژه را فراموش نکنید — بازگشتی برای آن نیست.</p></div>'
       + catsPanelHtml()
       + fiscalPanelHtml()
       + '<div class="panel"><h3>🖨 مشخصات و سربرگ چاپ (E-07)</h3>'
@@ -1917,6 +1920,57 @@
     });
   }
 
+  /* پشتیبان رمزنگاری‌شده (فاز ۷ — پایهٔ G-03): AES-GCM با گذرواژهٔ کاربر */
+  function encExportModal() {
+    openModal('<h3 class="mtitle">🔐 پشتیبان رمزنگاری‌شده</h3><form id="frm-enc">'
+      + '<p class="muted small">کل داده با AES-GCM ۲۵۶ و گذرواژهٔ شما قفل می‌شود؛ فایل را می‌توانید در ایمیل یا حافظهٔ ابری نگه دارید. گذرواژه را جای امنی یادداشت کنید — هیچ راه بازیابی دیگری نیست.</p>'
+      + '<label>گذرواژه (حداقل ۸ نویسه)</label><input type="text" id="enc-p1" autocomplete="new-password">'
+      + '<label>تکرار گذرواژه</label><input type="text" id="enc-p2" autocomplete="new-password">'
+      + '<div class="factions"><button type="button" class="btn" data-act="close-modal">انصراف</button><button class="btn primary">ساخت فایل رمزنگاری‌شده</button></div></form>');
+    $('#frm-enc').onsubmit = ev => {
+      ev.preventDefault();
+      const p1 = $('#enc-p1').value, p2 = $('#enc-p2').value;
+      if (p1.length < 8) return toast('گذرواژه باید حداقل ۸ نویسه باشد', 'err');
+      if (p1 !== p2) return toast('تکرار گذرواژه یکی نیست', 'err');
+      toast('در حال رمزنگاری…');
+      C.encBackup(JSON.stringify(db), p1).then(blob => {
+        db.settings.lastManualBackupTs = Date.now(); save();
+        downloadFile('hesabdar-encrypted-' + today() + '.hesabenc', blob, 'text/plain;charset=utf-8');
+        closeModal();
+        toast('فایل رمزنگاری‌شده ساخته شد ✅ فقط با گذرواژهٔ شما باز می‌شود');
+      }).catch(e => toast('رمزنگاری ممکن نشد: ' + (e.message || ''), 'err'));
+    };
+  }
+  function encImportModal() {
+    openModal('<h3 class="mtitle">🔓 بازیابی پشتیبان رمزنگاری‌شده</h3><form id="frm-encimp">'
+      + '<label>فایل .hesabenc</label><input type="file" id="enc-file" accept=".hesabenc,text/plain">'
+      + '<label>گذرواژهٔ همان فایل</label><input type="text" id="enc-pass" autocomplete="off">'
+      + '<div id="enc-info"></div>'
+      + '<div class="factions"><button type="button" class="btn" data-act="close-modal">انصراف</button><button class="btn primary">رمزگشایی و بازیابی</button></div></form>');
+    let plain = null;
+    $('#frm-encimp').onsubmit = ev => {
+      ev.preventDefault();
+      const f2 = $('#enc-file').files[0], pass = $('#enc-pass').value;
+      if (!f2) return toast('اول فایل را انتخاب کنید', 'err');
+      if (!pass) return toast('گذرواژه را وارد کنید', 'err');
+      const rd = new FileReader();
+      rd.onload = () => {
+        toast('در حال رمزگشایی…');
+        C.decBackup(String(rd.result), pass).then(txt => {
+          plain = JSON.parse(txt);
+          const counts = 'فروش: ' + fmt((plain.sales || []).length) + ' — خرید: ' + fmt((plain.purchases || []).length)
+            + ' — کالا: ' + fmt((plain.products || []).length) + ' — طرف‌حساب: ' + fmt((plain.parties || []).length);
+          $('#enc-info').innerHTML = '<div class="panel" style="padding:8px"><b class="small">✅ رمزگشایی موفق</b><br><span class="small muted">' + esc(counts) + '</span></div>';
+          ask('این پشتیبان جایگزین دادهٔ فعلی شود؟ (' + counts + ')', () => {
+            db = plain; window.migrate(); applyPrefs(); save(); showView('dashboard');
+            toast('بازیابی پشتیبان رمزنگاری‌شده انجام شد ✅');
+          });
+        }).catch(e => toast('رمزگشایی نشد: ' + (e.message || 'گذرواژه یا فایل اشتباه است'), 'err'));
+      };
+      rd.readAsText(f2, 'utf-8');
+    };
+  }
+
   /* ============================================================
      D-03 — یادآورها + پل بومی + E-04 جستجوی سراسری + D-05 یادآوری بدهی
      ============================================================ */
@@ -2029,9 +2083,14 @@
   /* خروجی JSON دستی: زمان آخرین پشتیبان دستی + پشتیبان رویداد مهم */
   const _exportJSON = window.exportJSON;
   window.exportJSON = function () {
-    db.settings.lastManualBackupTs = Date.now();
-    takeSnapshot('manual');
-    _exportJSON();
+    const doExport = () => { db.settings.lastManualBackupTs = Date.now(); takeSnapshot('manual'); _exportJSON(); };
+    /* الزام بخش ۸-۵ برنامهٔ عملیاتی: هشدار «دادهٔ بزرگ» پیش از خروجی JSON */
+    const size = JSON.stringify(db).length;
+    if (size > 4 * 1024 * 1024) {
+      ask('حجم دادهٔ شما ' + fmt(size / 1048576) + ' مگابایت است؛ فایل پشتیبان بزرگ می‌شود و پیوست‌ها هم در آن هستند. ادامه می‌دهید؟', doExport);
+      return;
+    }
+    doExport();
   };
 
   /* ---------- ناوبری: گروه‌های کشویی + نوار کناری ---------- */
@@ -2228,6 +2287,8 @@
       'x-lock-now': lockNow,
       /* پشتیبان */
       'x-snap-now': () => { takeSnapshot('manual'); renderStats(); },
+      'x-enc-export': () => encExportModal(),
+      'x-enc-import': () => encImportModal(),
       'x-snap-list': snapListModal,
       'x-snap-restore': () => { closeModal(); restoreSnapshot(+t.dataset.ts); },
       'x-snap-dl': async () => {
@@ -2349,7 +2410,7 @@
   };
 
   /* API کوچک برای تست/اشکال‌زدایی (window.HESAB_API) */
-  window.HESAB_API = { applyTheme, applyNavPrefs, kardexModal, adjustModal, openingModal, loanModal, orderModal, incomeModal, searchOpen, lowStockModal, snapListModal, csvExport, csvImportModal, lockNow, tryUnlock, unlock, forgotPin, takeSnapshot, restoreSnapshot, softDelete, restoreTrash, renderLock, scheduleAutoSnap, scheduleAutoSnap, pushNativeReminders, bootReminders, fyNew, fyClose, pinSetModal, settingsExtraPanels, navPrefsHtml, budgetModal, whModal, transferModal, prompt2, fileViewModal, journalPrint, bsPrint, plPrint, toPrint, loanPrint, budgetPrint, orderPrint, journalCsv, kardexTable };
+  window.HESAB_API = { applyTheme, applyNavPrefs, kardexModal, adjustModal, openingModal, loanModal, orderModal, incomeModal, searchOpen, lowStockModal, snapListModal, csvExport, csvImportModal, lockNow, tryUnlock, unlock, forgotPin, takeSnapshot, restoreSnapshot, softDelete, restoreTrash, renderLock, scheduleAutoSnap, scheduleAutoSnap, pushNativeReminders, bootReminders, fyNew, fyClose, pinSetModal, settingsExtraPanels, navPrefsHtml, budgetModal, whModal, transferModal, prompt2, fileViewModal, encExportModal, encImportModal, journalPrint, bsPrint, plPrint, toPrint, loanPrint, budgetPrint, orderPrint, journalCsv, kardexTable };
 
   /* ---------- شروع افزونه ---------- */
   ensureViews();
