@@ -12,7 +12,7 @@
 | `scheduleReminders` | `@JavascriptInterface public void scheduleReminders(String json)` | یادآور چک/قسط با AlarmManager یا WorkManager (D-03) | `app.features.js → pushNativeReminders` (بعد از هر save) |
 | `shareText` | `@JavascriptInterface public void shareText(String text)` | ارسال متن یادآوری بدهی (D-05) | اختیاری؛ فعلاً واتساپ/اس‌ام‌اس با لینک انجام می‌شود |
 
-## ۲) الگوی پیاده‌سازی پیشنهادی در MainActivity.java
+## ۲) الگوی پیاده‌سازی (مبنای کد فعلی MainActivity.java)
 
 ```java
 /* اثر انگشت/بایومتریک — نتیجه به جاوااسکریپت برمی‌گردد */

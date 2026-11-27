@@ -1,1 +1,1 @@
-{"version":"1.1.1","notes":"اصلاح حسابداری: لحاظ شدن درآمدهای متفرقهٔ بانکی در ماندهٔ حساب بانکی؛ بقیهٔ فاز ۰ تا ۵ مانند ۱.۱.۰","apk":"https://github.com/hamidsoh1349-bit/hesab/releases/download/v1.1.1/hesabdar-1.1.1-release.apk"}
+{"version":"1.2.0","notes":"فاز ۶ — پل بومی اندروید: ورود با اثر انگشت در صفحهٔ قفل (دستگاه‌های دارای سنسور) و یادآور روزانهٔ ساعت ۸ صبح برای چک‌ها و اقساط نزدیک/معوق؛ مجوزهای نرم USE_FINGERPRINT و POST_NOTIFICATIONS.","apk":"https://github.com/hamidsoh1349-bit/hesab/releases/download/v1.2.0/hesabdar-1.2.0-release.apk"}

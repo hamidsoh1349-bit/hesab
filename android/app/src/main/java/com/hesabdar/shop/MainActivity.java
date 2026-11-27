@@ -1,11 +1,14 @@
 package com.hesabdar.shop;
 
 import android.app.Activity;
+import android.app.AlarmManager;
 import android.app.DownloadManager;
+import android.app.PendingIntent;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.Environment;
 import android.provider.Settings;
 import android.util.Base64;
@@ -15,7 +18,9 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import androidx.core.app.ActivityCompat;
 import androidx.core.content.FileProvider;
+import androidx.core.hardware.fingerprint.FingerprintManagerCompat;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -30,6 +35,8 @@ public class MainActivity extends Activity {
     /* نشانی نسخهٔ جدید در حالت انتظار: اگر کاربر برای «اجازهٔ نصب» به تنظیمات رفت،
        با برگشتن به برنامه دانلود به‌صورت خودکار ادامه می‌یابد و لازم نیست دوباره دکمه را بزند */
     private String pendingInstallUrl;
+    /* لغو اسکن اثر انگشت هنگام خروج صفحه (فاز ۶ — پل بومی) */
+    private CancellationSignal bioSignal;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -178,6 +185,93 @@ public class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        /* فاز ۶ — قفل برنامه با اثر انگشت (A-01): نتیجه به‌صورت callback به صفحه برگردانده می‌شود.
+           صفحه هنگام درخواست، تابع پیام را در window.HESAB_FS._bioUi و تابع نتیجه را در
+           window.HESAB_FS._bioCb می‌گذارد (docs/android-bridge.md) */
+        @JavascriptInterface
+        public void biometricAuth() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        FingerprintManagerCompat fpm = FingerprintManagerCompat.from(MainActivity.this);
+                        if (!fpm.isHardwareDetected()) {
+                            bioMsg("سنسور اثر انگشت روی این دستگاه نیست — با PIN وارد شوید");
+                            bioResult(false);
+                            return;
+                        }
+                        if (!fpm.hasEnrolledFingerprints()) {
+                            bioMsg("اول در تنظیمات اندروید اثر انگشت ثبت کنید");
+                            bioResult(false);
+                            return;
+                        }
+                        bioMsg("انگشت را روی سنسور بگذارید…");
+                        bioSignal = new CancellationSignal();
+                        fpm.authenticate(null, 0, bioSignal,
+                                new FingerprintManagerCompat.AuthenticationCallback() {
+                                    @Override
+                                    public void onAuthenticationError(int errMsgId, CharSequence errString) {
+                                        bioMsg(errString != null ? errString.toString() : "اسکن لغو شد");
+                                        bioResult(false);
+                                    }
+
+                                    @Override
+                                    public void onAuthenticationHelp(int helpMsgId, CharSequence helpString) {
+                                        bioMsg(helpString != null ? helpString.toString() : "دوباره تلاش کنید");
+                                    }
+
+                                    @Override
+                                    public void onAuthenticationFailed() {
+                                        bioMsg("انگشت شناخته نشد؛ دوباره تلاش کنید");
+                                    }
+
+                                    @Override
+                                    public void onAuthenticationSucceeded(FingerprintManagerCompat.AuthenticationResult result) {
+                                        bioMsg("");
+                                        bioResult(true);
+                                    }
+                                }, null);
+                    } catch (Exception e) {
+                        bioResult(false);
+                    }
+                }
+            });
+        }
+
+        /* فاز ۶ — یادآور روزانهٔ چک و قسط (D-03): فهرست سررسیدها از صفحه می‌آید، ذخیره و
+           هشدار روزانهٔ ساعت ۸ صبح تنظیم می‌شود؛ بررسی در ReminderReceiver انجام می‌گیرد */
+        @JavascriptInterface
+        public void scheduleReminders(String json) {
+            getSharedPreferences("hesabdar", MODE_PRIVATE)
+                    .edit().putString("reminders", json == null ? "" : json).apply();
+            if (android.os.Build.VERSION.SDK_INT >= 33) {
+                ActivityCompat.requestPermissions(MainActivity.this,
+                        new String[]{"android.permission.POST_NOTIFICATIONS"}, 1001);
+            }
+            AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+            if (am == null) return;
+            PendingIntent pi = PendingIntent.getBroadcast(MainActivity.this, 0,
+                    new Intent(MainActivity.this, ReminderReceiver.class),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            java.util.Calendar cal = java.util.Calendar.getInstance();
+            cal.set(java.util.Calendar.HOUR_OF_DAY, 8);
+            cal.set(java.util.Calendar.MINUTE, 0);
+            cal.set(java.util.Calendar.SECOND, 0);
+            cal.set(java.util.Calendar.MILLISECOND, 0);
+            if (cal.getTimeInMillis() <= System.currentTimeMillis()) {
+                cal.add(java.util.Calendar.DAY_OF_YEAR, 1);
+            }
+            am.setInexactRepeating(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pi);
+        }
+
+        private void bioMsg(final String msg) {
+            wv.evaluateJavascript("window.HESAB_FS&&HESAB_FS._bioUi&&HESAB_FS._bioUi(" + jsQuote(msg) + ")", null);
+        }
+
+        private void bioResult(final boolean ok) {
+            wv.evaluateJavascript("window.HESAB_FS&&HESAB_FS._bioCb&&HESAB_FS._bioCb(" + ok + ")", null);
         }
 
         /* بررسی نسخهٔ جدید به‌صورت بومی (خارج از WebView و بدون محدودیت CORS):
@@ -336,6 +430,16 @@ public class MainActivity extends Activity {
             else b.append(ch);
         }
         return b.append('"').toString();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        /* اگر کاربر در حالت قفل، صفحه را ترک کند اسکن اثر انگشت لغو می‌شود */
+        if (bioSignal != null) {
+            try { bioSignal.cancel(); } catch (Exception ignored) {}
+            bioSignal = null;
+        }
     }
 
     @Override

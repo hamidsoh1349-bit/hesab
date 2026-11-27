@@ -307,6 +307,10 @@
       + '<button class="btn sm" id="x-forgot" style="margin-top:14px">PIN را فراموش کردم</button></div>';
     FS._pinBuf = '';
     paintDots();
+    if (window.HesabAndroid) {
+      /* پیام‌های زندهٔ پل بومی (فاز ۶): «انگشت را روی سنسور بگذارید…» و نتیجهٔ اسکن */
+      FS._bioUi = m => { const e = $('#x-err'); if (e) e.textContent = m || ''; };
+    }
     $$('#x-lock .xlk').forEach(b => b.onclick = () => {
       const k = b.dataset.k;
       if (k === 'del') FS._pinBuf = FS._pinBuf.slice(0, -1);
@@ -1917,6 +1921,7 @@
      D-03 — یادآورها + پل بومی + E-04 جستجوی سراسری + D-05 یادآوری بدهی
      ============================================================ */
   function bootReminders() {
+    pushNativeReminders(); /* پل بومی یادآور — فهرست تازه حتی قبل از اولین ذخیره به پوسته برسد */
     const r = C.reminders(db, today(), [1, 3, 7]);
     const overdueCheq = r.cheques.filter(c => c.overdue && c.dir === 'out');
     const overdueInst = r.installments.filter(i => i.overdue);

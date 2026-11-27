@@ -5,6 +5,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- باز کردن صفحهٔ نصب فایل APK دانلودشده (اندروید ۸ به بالا) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- فاز ۶ — قفل با اثر انگشت (A-01) و یادآور چک/قسط (D-03): هر دو مجوز نرم هستند و
+         حریم خصوصی برنامه (بدون خواندن پیامک، بدون ردیابی) حفظ می‌شود -->
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:label="حسابدار فروشگاه"
@@ -22,6 +27,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- یادآور روزانهٔ چک و قسط (فاز ۶ — D-03): AlarmManager ساعت ۸ صبح این گیرنده را صدا می‌زند -->
+        <receiver
+            android:name=".ReminderReceiver"
+            android:exported="false" />
 
         <!-- FileProvider: باز کردن برگه‌های PDF چاپ با برنامهٔ نمایش PDF دستگاه -->
         <provider
