@@ -645,15 +645,18 @@
       + '<div class="frow2"><div>' + jdateInput('mi-date', today(), 'تاریخ') + '</div>'
       + '<div><label>طرف حساب (اختیاری)</label><input type="text" id="mi-party" list="parties-list">' + partiesDatalist() + '</div></div>'
       + '<label>نحوهٔ دریافت</label><div class="seg"><label class="segopt on"><input type="radio" name="mi-pay" value="cash" checked>نقدی (صندوق)</label><label class="segopt"><input type="radio" name="mi-pay" value="bank">بانک</label><label class="segopt"><input type="radio" name="mi-pay" value="none">ثبت دفتری بدون وجه</label></div>'
+      + '<div id="mi-bankrow" style="display:none"><label>حساب بانکی</label><select id="mi-bank">' + (db.banks || []).map(b => '<option value="' + b.id + '">' + esc(b.name) + '</option>').join('') + '</select></div>'
       + '<label>توضیح</label><input type="text" id="mi-note">'
       + '<div class="factions"><button type="button" class="btn" data-act="close-modal">انصراف</button><button class="btn primary">ثبت درآمد</button></div></form>');
     bindMoneyInputs($('#modalBody'));
+    $('#modalBody').addEventListener('change', e => { if (e.target.name === 'mi-pay') { const r = $('#mi-bankrow'); if (r) r.style.display = e.target.value === 'bank' ? '' : 'none'; } });
   }
   function submitIncome() {
     const amount = parseMoney($('#mi-amount'));
     if (amount <= 0) return toast('مبلغ را درست وارد کنید', 'err');
     const pay = document.querySelector('input[name="mi-pay"]:checked').value;
-    db.miscIncome.push({ id: uid(), date: $('#mi-date').dataset.iso || today(), cat: $('#mi-cat').value, amount, party: $('#mi-party').value.trim(), pay, note: $('#mi-note').value.trim() });
+    if (pay === 'bank' && !(db.banks || []).length) return toast('اول از بخش «بانک‌ها» یک حساب بانکی ثبت کنید', 'err');
+    db.miscIncome.push({ id: uid(), date: $('#mi-date').dataset.iso || today(), cat: $('#mi-cat').value, amount, party: $('#mi-party').value.trim(), pay, bankId: pay === 'bank' ? ($('#mi-bank') || {}).value || '' : '', note: $('#mi-note').value.trim() });
     save(); closeModal(); renderAll();
     toast('درآمد متفرقه ثبت شد ✅');
   }

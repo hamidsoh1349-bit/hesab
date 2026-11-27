@@ -1226,6 +1226,7 @@ body.theme-light .profit{color:#0a7a45}
       else if (x.kind === 'from-cash') s += +x.amount || 0;
       else if (x.kind === 'to-cash') s -= +x.amount || 0;
     });
+    (dbLike.miscIncome || []).forEach(m => { if (m.pay === 'bank' && m.bankId === bankId && (m.date || '') <= t) s += +m.amount || 0; });
     (dbLike.loans || []).forEach(l => {
       if (l.via !== 'bank' || !l.startDate || l.startDate > t) return;
       const bank = l.bankId === bankId;
@@ -1827,7 +1828,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.1.0';
+const APP_VER='1.1.1';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -4912,15 +4913,18 @@ showView('dashboard');
       + '<div class="frow2"><div>' + jdateInput('mi-date', today(), 'تاریخ') + '</div>'
       + '<div><label>طرف حساب (اختیاری)</label><input type="text" id="mi-party" list="parties-list">' + partiesDatalist() + '</div></div>'
       + '<label>نحوهٔ دریافت</label><div class="seg"><label class="segopt on"><input type="radio" name="mi-pay" value="cash" checked>نقدی (صندوق)</label><label class="segopt"><input type="radio" name="mi-pay" value="bank">بانک</label><label class="segopt"><input type="radio" name="mi-pay" value="none">ثبت دفتری بدون وجه</label></div>'
+      + '<div id="mi-bankrow" style="display:none"><label>حساب بانکی</label><select id="mi-bank">' + (db.banks || []).map(b => '<option value="' + b.id + '">' + esc(b.name) + '</option>').join('') + '</select></div>'
       + '<label>توضیح</label><input type="text" id="mi-note">'
       + '<div class="factions"><button type="button" class="btn" data-act="close-modal">انصراف</button><button class="btn primary">ثبت درآمد</button></div></form>');
     bindMoneyInputs($('#modalBody'));
+    $('#modalBody').addEventListener('change', e => { if (e.target.name === 'mi-pay') { const r = $('#mi-bankrow'); if (r) r.style.display = e.target.value === 'bank' ? '' : 'none'; } });
   }
   function submitIncome() {
     const amount = parseMoney($('#mi-amount'));
     if (amount <= 0) return toast('مبلغ را درست وارد کنید', 'err');
     const pay = document.querySelector('input[name="mi-pay"]:checked').value;
-    db.miscIncome.push({ id: uid(), date: $('#mi-date').dataset.iso || today(), cat: $('#mi-cat').value, amount, party: $('#mi-party').value.trim(), pay, note: $('#mi-note').value.trim() });
+    if (pay === 'bank' && !(db.banks || []).length) return toast('اول از بخش «بانک‌ها» یک حساب بانکی ثبت کنید', 'err');
+    db.miscIncome.push({ id: uid(), date: $('#mi-date').dataset.iso || today(), cat: $('#mi-cat').value, amount, party: $('#mi-party').value.trim(), pay, bankId: pay === 'bank' ? ($('#mi-bank') || {}).value || '' : '', note: $('#mi-note').value.trim() });
     save(); closeModal(); renderAll();
     toast('درآمد متفرقه ثبت شد ✅');
   }

@@ -361,6 +361,7 @@
       else if (x.kind === 'from-cash') s += +x.amount || 0;
       else if (x.kind === 'to-cash') s -= +x.amount || 0;
     });
+    (dbLike.miscIncome || []).forEach(m => { if (m.pay === 'bank' && m.bankId === bankId && (m.date || '') <= t) s += +m.amount || 0; });
     (dbLike.loans || []).forEach(l => {
       if (l.via !== 'bank' || !l.startDate || l.startDate > t) return;
       const bank = l.bankId === bankId;

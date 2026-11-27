@@ -540,6 +540,13 @@ test('صندوق با وام نقدی و قسط آن درست تغییر می‌
   assert.equal(C.cashBalanceAsOf(db, '2026-12-10'), 15000000); /* قسط پرداخت‌نشده اثری ندارد */
 });
 
+test('درآمد متفرقهٔ بانکی ماندهٔ حساب بانکی را زیاد می‌کند', () => {
+  const db = { version: 4, settings: { openingCash: 0 }, sales: [], purchases: [], expenses: [], payments: [], cheques: [], returns: [], banks: [{ id: 'b1', name: 'ملی', opening: 5000000 }], bankTx: [], miscIncome: [{ id: 'mi', date: '2026-11-20', cat: 'کمیسیون', amount: 300000, pay: 'bank', bankId: 'b1' }], loans: [] };
+  assert.equal(C.bankBalanceAsOf(db, 'b1'), 5300000);
+  assert.equal(C.cashBalanceAsOf(db, '2026-12-01'), 0); /* به صندوق نرفته */
+  assert.equal(C.profitLoss(db, '2026-11-01', '2026-11-30').misc, 300000);
+});
+
 /* ---------- ۲۷. جمع‌بندی سازگاری: بازکردن JSON پشتیبان قدیمی در نسخهٔ جدید ---------- */
 test('خروجی JSON نسخهٔ جدید shape نسخهٔ قدیمی را نگه می‌دارد', () => {
   const db = fixture();
