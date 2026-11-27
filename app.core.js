@@ -89,6 +89,7 @@
   /* امروز/افزایش روز (ISO میلادی — همان قالب اسناد اپ) */
   const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   C.todayISO = () => isoOf(new Date());
+  C.isoOf = isoOf;
   C.dayISO = n => { const d = new Date(); d.setDate(d.getDate() - (+n || 0)); return isoOf(d); };
   C.futureISO = n => C.dayISO(-(+n || 0));
   C.addDaysISO = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return isoOf(d); };
@@ -156,6 +157,48 @@
   const pinSalt = () => Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10);
   C.pinSet = pin => { const salt = pinSalt(); return { salt, hash: C.sha256hex(salt + ':' + pin) }; };
   C.pinCheck = (pin, rec) => !!rec && !!rec.salt && C.sha256hex(rec.salt + ':' + pin) === rec.hash;
+
+  /* ---------- پیامک بانکی (G-01) — پارس کامل محلی متن پیامک ----------
+     هیچ چیزی به اینترنت نمی‌رود؛ فقط متن پیامک به سندتراکنش تبدیل می‌شود.
+     خروجی: {dir:'in'|'out'|'fee', amount, bank, card, rial} یا null (پیامک غیر مالی) */
+  C.BANK_SMS_BANKS = ['ملت', 'ملی', 'سپه', 'صادرات', 'تجارت', 'رفاه', 'مسکن', 'کشاورزی', 'پارسیان', 'پاسارگاد', 'سامان', 'شهر', 'آینده', 'اقتصاد نوین', 'انصار', 'توسعه صادرات', 'گردشگری', 'حکمت ایرانیان', 'ایران زمین', 'خاورمیانه', 'خوزستان', 'کوثر', 'مهر ایران', 'مهر اقتصاد', 'توکا', 'دی', 'پست', 'تعهید'];
+  C.parseBankSms = (body, opts) => {
+    opts = opts || {};
+    let t = String(body || '').replace(/\u200c/g, ' ');
+    t = t.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+    if (!/\d{3,}/.test(t)) return null;
+    const inW = /واریز|افزایش موجودی|شارژ|سود|بازگشت|وصول|اعتبار/;
+    const outW = /برداشت|خرید|پرداخت|انتقال|قسط|خرج|بدهکار/;
+    const feeW = /کارمزد|جریمه/;
+    if (!inW.test(t) && !outW.test(t) && !feeW.test(t)) return null;
+    const m = t.match(/مبلغ\s*:?\s*([\d,،.]{3,})/) || t.match(/([\d,،.]{4,})\s*(?:تومان|ریال)/) || t.match(/(?:تومان|ریال)\s*([\d,،.]{4,})/);
+    if (!m) return null;
+    let amount = +(m[1].replace(/[,،\s]/g, ''));
+    if (!amount || amount < 1000) return null;
+    const rial = /ریال/.test(t) ? true : /تومان/.test(t) ? false : !!opts.rialDefault;
+    if (rial) amount = Math.round(amount / 10);
+    let dir;
+    if (feeW.test(t)) dir = 'fee';
+    else if (inW.test(t) && !outW.test(t)) dir = 'in';
+    else if (outW.test(t) && !inW.test(t)) dir = 'out';
+    else dir = /واریز|شارژ|سود/.test(t) ? 'in' : 'out';
+    let bank = '';
+    for (const b of C.BANK_SMS_BANKS) if (t.indexOf(b) >= 0) { bank = b; break; }
+    if (!bank) { const bm = t.match(/بانک\s*([\u0600-\u06FF\u200c]+)/); if (bm) bank = bm[1]; }
+    /* ۴ رقم آخر کارت: نزدیک واژهٔ «کارت» آخرین گروه چهاررقمی؛ وگرنه بعد از ستاره‌ها */
+    let card = '';
+    const ci = t.indexOf('کارت');
+    if (ci >= 0) {
+      const nums = t.slice(ci, ci + 24).match(/\d{4}/g);
+      if (nums) card = nums[nums.length - 1];
+    } else {
+      const sm = t.match(/\*{2,}\s*(\d{4})/);
+      if (sm) card = sm[1];
+    }
+    return { dir, amount, bank, card, rial };
+  };
+  /* اثر انگشت یک ردیف برای جلوگیری از تبدیل تکراری */
+  C.smsHash = r => [r.bank || '', r.date || '', r.amount || 0, r.dir || '', r.card || ''].join('|');
 
   /* ---------- پشتیبان رمزنگاری‌شده (G-03 پایه) — AES-GCM 256 با کلید مشتق‌شدهٔ PBKDF2 ----------
      WebCrypto در مرورگر و Node (crypto.subtle) یکسان است؛ فایل خروجی پایه۶۴ با پاکت

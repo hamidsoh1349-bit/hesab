@@ -274,6 +274,76 @@ public class MainActivity extends Activity {
             wv.evaluateJavascript("window.HESAB_FS&&HESAB_FS._bioCb&&HESAB_FS._bioCb(" + ok + ")", null);
         }
 
+        /* G-01 — شناسایی پیامک‌های بانکی (نسخهٔ ۱.۴.۰): فقط با زدن دکمهٔ «شناسایی» از سوی کاربر
+           و پس از دادن مجوز READ_SMS، آخرین پیامک‌های صندوق ورودی که کلیدواژهٔ مالی دارند
+           خوانده می‌شوند؛ پردازش کامل روی دستگاه و بدون هیچ ارسالی به اینترنت انجام می‌شود. */
+        private boolean pendingSmsScan = false;
+
+        @JavascriptInterface
+        public void scanBankSms() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if (checkSelfPermission("android.permission.READ_SMS")
+                            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        pendingSmsScan = true;
+                        ActivityCompat.requestPermissions(MainActivity.this,
+                                new String[]{"android.permission.READ_SMS"}, 2101);
+                        return;
+                    }
+                    doSmsScan();
+                }
+            });
+        }
+
+        /* خواندن صندوق ورودی (۲۵۰ پیامک آخر)، فیلتر کلیدواژه‌های مالی و ارسال فهرست خام به صفحه */
+        void doSmsScan() {
+            final org.json.JSONArray out = new org.json.JSONArray();
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    Cursor c = null;
+                    try {
+                        c = getContentResolver().query(Uri.parse("content://sms/inbox"),
+                                new String[]{"body", "date", "address"}, null, null, "date DESC");
+                        String[] keys = {"واریز", "برداشت", "خرید", "انتقال", "موجودی", "کارمزد", "سود", "شارژ", "قسط", "پرداخت"};
+                        int n = 0;
+                        if (c != null) {
+                            int ib = c.getColumnIndexOrThrow("body");
+                            int idt = c.getColumnIndexOrThrow("date");
+                            int ia = c.getColumnIndexOrThrow("address");
+                            while (c.moveToNext() && n < 250) {
+                                String body = c.getString(ib);
+                                if (body == null) continue;
+                                boolean hit = false;
+                                for (String k : keys) if (body.contains(k)) { hit = true; break; }
+                                if (!hit) continue;
+                                JSONObject o = new JSONObject();
+                                o.put("t", body);
+                                o.put("d", c.getLong(idt));
+                                o.put("b", c.getString(ia) == null ? "" : c.getString(ia));
+                                out.put(o);
+                                n++;
+                            }
+                        }
+                    } catch (Exception e) {
+                        // بدون دسترسی یا خطای فراهم‌کننده: فهرست خالی برمی‌گردد
+                    } finally {
+                        if (c != null) c.close();
+                    }
+                    final String json = out.toString();
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            wv.evaluateJavascript(
+                                    "window.HESAB_FS&&HESAB_FS._smsRows&&HESAB_FS._smsRows(JSON.parse(" + jsQuote(json) + "))",
+                                    null);
+                        }
+                    });
+                }
+            }).start();
+        }
+
         /* بررسی نسخهٔ جدید به‌صورت بومی (خارج از WebView و بدون محدودیت CORS):
            اول api.github.com و اگر در دسترس نبود، فایل version.json در مخزن */
         @JavascriptInterface
@@ -439,6 +509,22 @@ public class MainActivity extends Activity {
         if (bioSignal != null) {
             try { bioSignal.cancel(); } catch (Exception ignored) {}
             bioSignal = null;
+        }
+    }
+
+    /* نتیجهٔ مجوزها: اگر کاربر اجازهٔ خواندن پیامک داد، اسکن خودش ادامه می‌یابد */
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code == 2101 && pendingSmsScan) {
+            pendingSmsScan = false;
+            if (res != null && res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                doSmsScan();
+            } else {
+                Toast.makeText(this,
+                        "اجازهٔ خواندن پیامک داده نشد — می‌توانید متن پیامک‌ها را دستی در بخش «پیامک بانکی» بچسبانید",
+                        Toast.LENGTH_LONG).show();
+            }
         }
     }
 

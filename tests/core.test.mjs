@@ -569,6 +569,38 @@ test('G-03: هر بار salt و iv تازه — دو فایل از یک داده
   assert.notEqual(a, b);
 });
 
+/* ---------- ۲۶ت. پارسر پیامک بانکی (G-01) ---------- */
+test('G-01: واریز تومانی با نام بانک و کارت', () => {
+  const p = C.parseBankSms('واریز 2,500,000 تومان از بانک ملت به کارت 6037****1234');
+  assert.ok(p && p.dir === 'in' && p.amount === 2500000 && p.bank === 'ملت' && p.card === '1234', JSON.stringify(p));
+});
+test('G-01: برداشت ریالی تبدیل به تومان می‌شود', () => {
+  const p = C.parseBankSms('برداشت 900000 ریال از بانک ملت، کارت 5859****5678');
+  assert.ok(p && p.dir === 'out' && p.amount === 90000 && p.rial === true, JSON.stringify(p));
+});
+test('G-01: خرید با ارقام فارسی و کارت به کارت', () => {
+  const p1 = C.parseBankSms('خرید ۵۰۰۰۰۰ تومان از فروشگاه، بانک صادرات کارت 4567**8901');
+  assert.ok(p1 && p1.dir === 'out' && p1.amount === 500000 && p1.card === '8901', JSON.stringify(p1));
+  const p2 = C.parseBankSms('انتقال کارت به کارت مبلغ:1,200,000 تومان بانک تجارت');
+  assert.ok(p2 && p2.dir === 'out' && p2.amount === 1200000 && p2.bank === 'تجارت', JSON.stringify(p2));
+});
+test('G-01: کارمزد و سود سپرده', () => {
+  const fee = C.parseBankSms('کارمزد مبلغ 5,500 ریال بانک ملی');
+  assert.ok(fee && fee.dir === 'fee' && fee.amount === 550, JSON.stringify(fee));
+  const so = C.parseBankSms('سود سپرده 180,000 تومان بانک پاسارگاد');
+  assert.ok(so && so.dir === 'in' && so.amount === 180000, JSON.stringify(so));
+});
+test('G-01: پیامک غیر مالی و بدون جهت/مبلغ کنار گذاشته می‌شود', () => {
+  assert.equal(C.parseBankSms('سلام فردا میای؟'), null);
+  assert.equal(C.parseBankSms('موجودی شما کم است لطفا شارژ کنید'), null);
+  assert.equal(C.parseBankSms('واریز به حساب شما انجام شد'), null); /* بدون مبلغ */
+  assert.equal(C.parseBankSms('پرداخت مبلغ 500 تومان'), null); /* مبلغ زیر ۱۰۰۰ */
+});
+test('G-01: hash سندها یکتا و ضدتکرار', () => {
+  const a = { bank: 'ملت', date: '2026-11-27', amount: 100, dir: 'in', card: '1234' };
+  assert.equal(C.smsHash(a), 'ملت|2026-11-27|100|in|1234');
+});
+
 /* ---------- ۲۷. جمع‌بندی سازگاری: بازکردن JSON پشتیبان قدیمی در نسخهٔ جدید ---------- */
 test('خروجی JSON نسخهٔ جدید shape نسخهٔ قدیمی را نگه می‌دارد', () => {
   const db = fixture();

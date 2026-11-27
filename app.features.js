@@ -460,7 +460,7 @@
      ساخت sectionهای نما و ثبت در ناوبری
      ============================================================ */
   const FS_VIEWS = [
-    ['journal', '📔 دفتر روزنامه'], ['balsheet', '⚖️ ترازنامه'], ['pl', '💹 سود و زیان'],
+    ['journal', '📔 دفتر روزنامه'], ['balsheet', '⚖️ ترازنامه'], ['pl', '💹 سود و زیان'], ['banksms', '📨 پیامک بانکی'],
     ['turnover', '🔄 گردش کالا'], ['loans', '💳 اقساط و وام‌ها'], ['budgets', '🎯 بودجه'],
     ['orders', '📋 سفارش‌ها'], ['tags', '🏷 برچسب‌ها'], ['warehouse', '🏬 انبارها'],
     ['trash', '🗑 سطل زباله'], ['help', '📖 راهنما']
@@ -1078,6 +1078,7 @@
       ['خروجی اکسل/CSV کجاست؟', 'تنظیمات ← «خروجی و ورود CSV»: فروش، خرید، هزینه، گردش طرف‌حساب، چک و گردش کالا. فایل با BOM فارسی در اکسل درست باز می‌شود.'],
       ['برچسب برای چیست؟', 'برچسب مثل «نوروز ۱۴۰۵» یا «شعبهٔ ۲» روی فروش/هزینه می‌گذارید تا جمع هر برچسب در گزارش برچسب‌ها بیاید.'],
       ['لوگو و مشخصات روی چاپ؟', 'تنظیمات ← «مشخصات و سربرگ چاپ»: لوگو، تلفن، آدرس و کد اقتصادی را بگذارید؛ روی همهٔ چاپ‌ها و PDFها خودکار می‌آید.'],
+      ['پیامک‌های بانکی چطور ثبت می‌شوند؟', '«گزارش‌ها ← پیامک بانکی»: دکمهٔ «شناسایی» آخرین پیامک‌های واریز/برداشت/خرید/انتقال/کارمزد را می‌خواند (فقط بار اول مجوز پیامک می‌خواهد؛ همه‌چیز روی دستگاه می‌ماند)، بعد تیک سندها را بزنید و «تبدیل به گردش بانکی». در نسخهٔ وب متن پیامک‌ها را دستی بچسبانید. پیامک‌های ریالی خودکار بر ۱۰ تقسیم می‌شوند (دکمهٔ تغییر واحد).'],
       ['داده‌هایم کجا ذخیره می‌شود؟', 'روی همین دستگاه: localStorage + IndexedDB (بدون اینترنت و بدون سرور). با حذف برنامه دادهٔ اندروید پاک می‌شود — پس پشتیبان را جدی بگیرید.']
     ];
     el.innerHTML = '<div class="viewhead"><h2>📖 راهنما و پرسش‌های متداول</h2></div>'
@@ -1566,6 +1567,94 @@
     if (kind === 'product') { if (!db.productCats.includes(name)) db.productCats.push(name); }
     if (kind === 'tag') { if (!(db.tags || []).some(t => t.name === name)) db.tags.push({ id: uid(), name, color: '#3b82f6' }); }
     save(); renderSettings(); toast('«' + name + '» اضافه شد ✅');
+  }
+
+  /* ============================================================
+     G-01 — پیامک‌های بانکی (معادل «پی‌بانک» پارمیس، نسخهٔ محلی و محرمانه)
+     ============================================================ */
+  FS.smsRows = FS.smsRows || [];
+  const SMS_DIR_FA = { in: ['green', 'واریز'], out: ['red', 'برداشت'], fee: ['amber', 'کارمزد'] };
+  function renderBanksms() {
+    const el = $('#view-banksms'); if (!el) return;
+    const rows = FS.smsRows;
+    const selCnt = rows.filter(r => r.sel && !r.used).length;
+    const bankOpts = db.banks.map(b => '<option value="' + b.id + '"' + (b.id === (db.settings.smsBankId || (db.banks[0] || {}).id) ? ' selected' : '') + '>' + esc(b.name) + '</option>').join('');
+    el.innerHTML = '<div class="viewhead"><h2>📨 پیامک بانکی</h2><div class="hactions"><button class="btn primary" data-act="x-sms-scan">🔎 شناسایی پیامک‌های بانکی</button></div></div>'
+      + '<div class="panel"><h3>چطور کار می‌کند؟</h3>'
+      + '<p class="small muted">در نسخهٔ نصبی اندروید، با زدن «شناسایی» آخرین پیامک‌های صندوق ورودی خوانده می‌شوند (فقط بار اول از شما مجوز خواندن پیامک پرسیده می‌شود) و واریزها، برداشت‌ها، خریدها، انتقال‌ها و کارمزدها با مبلغ، نام بانک و ۴ رقم کارت استخراج می‌شوند. پردازش کامل <b>روی دستگاه</b> انجام می‌شود و هیچ پیامکی به اینترنت نمی‌رود. بعد تیک سندها را بزنید و به «گردش بانکی» تبدیل کنید.</p>'
+      + '<p class="small muted">واحد پیامک‌های بانک شما: <button class="btn small" data-act="x-sms-rial">' + (db.settings.smsRial !== false ? 'ریال (تقسیم بر ۱۰) — تغییر به تومان' : 'تومان — تغییر به ریال') + '</button>'
+      + (db.banks.length ? ' — حساب پیش‌فرض پیامک‌های بی‌نام: <select id="sms-bank" onchange="HESAB_SMS_BANK_SAVE(this.value)" style="max-width:180px">' + bankOpts + '</select>' : ' — اول از بخش «بانک‌ها» یک حساب بانکی بسازید') + '</p></div>'
+      + '<div class="panel"><h3>✂️ چسباندن دستی (نسخهٔ وب / پیامک گم‌شده)</h3>'
+      + '<textarea id="sms-paste" rows="4" placeholder="هر پیامک در یک خط؛ مثلا:\nواریز 2500000 تومان از بانک ملت به کارت 6037****1234\nبرداشت 900000 ریال از بانک ملت، کارت 5859****5678"></textarea>'
+      + '<div class="factions"><button class="btn primary" data-act="x-sms-paste">افزودن به فهرست</button></div></div>'
+      + '<div class="panel"><h3>سندهای شناسایی‌شده (' + faDig(rows.filter(r => !r.used).length) + ' جدید از ' + faDig(rows.length) + ')</h3>'
+      + (rows.length ? '<div class="hactions" style="margin-bottom:8px"><button class="btn primary" data-act="x-sms-convert">✔ تبدیل انتخاب‌شده‌ها به گردش بانکی' + (selCnt ? ' (' + faDig(selCnt) + ')' : '') + '</button><button class="btn" data-act="x-sms-clear">🗑 پاک کردن فهرست</button></div>'
+        + '<div class="table-wrap"><table class="tbl"><thead><tr><th></th><th>تاریخ</th><th>بانک</th><th>نوع</th><th>مبلغ</th><th>کارت</th><th>پیامک</th><th>وضعیت</th></tr></thead><tbody>'
+        + rows.map((r, i) => '<tr' + (r.used ? ' style="opacity:.55"' : '') + '><td><input type="checkbox" data-sms-check="' + i + '"' + (r.sel ? ' checked' : '') + (r.used ? ' disabled' : '') + '></td>'
+          + '<td class="nowrap">' + faDate(r.date) + '</td><td>' + esc(r.bank || 'نامشخص') + '</td>'
+          + '<td><span class="badge ' + SMS_DIR_FA[r.dir][0] + '">' + SMS_DIR_FA[r.dir][1] + '</span></td>'
+          + '<td class="nowrap">' + fmt(r.amount) + '</td><td class="nowrap">' + (r.card ? faDig(r.card) : '—') + '</td>'
+          + '<td class="small muted" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + esc(r.t) + '">' + esc(r.t.slice(0, 48)) + '</td>'
+          + '<td>' + (r.used ? '<span class="badge gray">تبدیل‌شده</span>' : '<span class="badge blue">جدید</span>') + '</td></tr>').join('')
+        + '</tbody></table></div>'
+        : empty('هنوز پیامک بانکی شناسایی نشده — دکمهٔ «شناسایی» را بزنید یا متن پیامک‌ها را بچسبانید'))
+      + '</div>';
+  }
+  /* ورود پیامک‌های خام (از پل اندروید یا چسباندن دستی) → پارس محلی → فهرست */
+  function ingestSms(rawArr) {
+    db.settings.smsRial = db.settings.smsRial !== false;
+    const seen = new Set(db.smsSeen || []);
+    const inList = new Set(FS.smsRows.map(r => r.h));
+    let added = 0;
+    rawArr.forEach(x => {
+      const p = C.parseBankSms(x.t, { rialDefault: db.settings.smsRial });
+      if (!p) return;
+      const date = x.d ? C.isoOf(new Date(+x.d || Date.now())) : C.todayISO();
+      const h = [p.bank, date, p.amount, p.dir, p.card].join('|');
+      if (seen.has(h) || inList.has(h)) return;
+      inList.add(h);
+      FS.smsRows.unshift({ h, date, bank: p.bank, dir: p.dir, amount: p.amount, card: p.card, t: String(x.t).slice(0, 200), b: x.b || '', used: false, sel: true });
+      added++;
+    });
+    if (FS.smsRows.length > 400) FS.smsRows.length = 400;
+    if (view === 'banksms') renderBanksms();
+    return added;
+  }
+  /* ذخیرهٔ حساب پیش‌فرض پیامک‌های بی‌نام (از onchange سلکت) */
+  window.HESAB_SMS_BANK_SAVE = v => { db.settings.smsBankId = v; save(); };
+  /* callback از پل بومی اندروید */
+  FS._smsRows = arr => { try { const n = ingestSms(Array.isArray(arr) ? arr : []); toast(n ? faDig(n) + ' پیامک بانکی شناسایی شد ✅' : 'پیامک بانکی جدیدی پیدا نشد'); } catch (e) { toast('خطا در پردازش پیامک‌ها', 'err'); } };
+  /* تیک سندها (واگذار‌شده — بدون رندر مجدد) */
+  document.addEventListener('click', e => {
+    const cb = e.target.closest('[data-sms-check]');
+    if (!cb) return;
+    const r = FS.smsRows[+cb.dataset.smsCheck];
+    if (!r || r.used) return;
+    r.sel = cb.checked;
+    const b = document.querySelector('[data-act="x-sms-convert"]');
+    const n = FS.smsRows.filter(x => x.sel && !x.used).length;
+    if (b) b.textContent = '✔ تبدیل انتخاب‌شده‌ها به گردش بانکی' + (n ? ' (' + faDig(n) + ')' : '');
+  });
+  /* تبدیل سندهای انتخاب‌شده به گردش بانکی واقعی */
+  function convertSmsRows() {
+    const sel = FS.smsRows.filter(r => r.sel && !r.used);
+    if (!sel.length) return toast('سندی انتخاب نشده', 'err');
+    if (!db.banks.length) return toast('اول از بخش «بانک‌ها» یک حساب بانکی بسازید', 'err');
+    const defaultBank = $('#sms-bank') ? $('#sms-bank').value : (db.settings.smsBankId || (db.banks[0] || {}).id);
+    let n = 0;
+    sel.forEach(r => {
+      let bank = null;
+      if (r.bank) bank = db.banks.find(b => (b.name || '').indexOf(r.bank) >= 0 || r.bank.indexOf(b.name || '') >= 0) || null;
+      const bankId = bank ? bank.id : defaultBank;
+      db.bankTx = db.bankTx || [];
+      db.bankTx.push({ id: uid(), date: r.date, bankId, amount: r.amount, kind: r.dir === 'fee' ? 'fee' : r.dir,
+        note: 'پیامک بانکی' + (r.bank ? ' — ' + r.bank : '') + (r.card ? ' — کارت ' + faDig(r.card) : '') + (r.dir === 'fee' ? ' — کارمزد' : '') });
+      r.used = true; r.sel = false; n++;
+      (db.smsSeen = db.smsSeen || []).push(r.h);
+    });
+    if (db.smsSeen.length > 800) db.smsSeen = db.smsSeen.slice(-800);
+    save(); renderAll();
+    toast(faDig(n) + ' سند به گردش بانکی اضافه شد ✅');
   }
 
   /* ============================================================
@@ -2070,7 +2159,7 @@
      رندرهای ثبت‌شده در dispatch
      ============================================================ */
   const FS_RENDER = {
-    journal: renderJournal, balsheet: renderBalsheet, pl: renderPl, turnover: renderTurnover,
+    journal: renderJournal, balsheet: renderBalsheet, pl: renderPl, banksms: renderBanksms, turnover: renderTurnover,
     loans: renderLoans, budgets: renderBudgets, orders: renderOrders, tags: renderTags,
     warehouse: renderWarehouse, trash: renderTrash, help: renderHelp
   };
@@ -2100,6 +2189,7 @@
       { v: 'journal', l: 'دفتر روزنامه', ic: '📔' },
       { v: 'balsheet', l: 'ترازنامه', ic: '⚖️' },
       { v: 'pl', l: 'سود و زیان', ic: '💹' },
+      { v: 'banksms', l: 'پیامک بانکی', ic: '📨' },
       { v: 'turnover', l: 'گردش کالا', ic: '🔄' },
       { v: 'tags', l: 'گزارش برچسب‌ها', ic: '🏷' });
     /* عملیات مالی: اقساط و بودجه */
@@ -2287,6 +2377,28 @@
       'x-lock-now': lockNow,
       /* پشتیبان */
       'x-snap-now': () => { takeSnapshot('manual'); renderStats(); },
+      /* پیامک بانکی (G-01) */
+      'x-sms-scan': () => {
+        if (window.HesabAndroid && window.HesabAndroid.scanBankSms) {
+          toast('در حال خواندن پیامک‌های بانکی…');
+          window.HesabAndroid.scanBankSms();
+        } else toast('در نسخهٔ وب مجوز پیامک نیست — متن پیامک‌ها را در کادر «چسباندن دستی» بگذارید', 'err');
+      },
+      'x-sms-paste': () => {
+        const box = $('#sms-paste'); if (!box) return;
+        const lines = box.value.split(/\r?\n/).map(s => s.trim()).filter(s => s.length > 6);
+        if (!lines.length) return toast('اول متن پیامک‌ها را در کادر بچسبانید (هر پیامک یک خط)', 'err');
+        const n = ingestSms(lines.map(t => ({ t, d: Date.now(), b: '' })));
+        box.value = '';
+        toast(n ? faDig(n) + ' پیامک بانکی شناسایی شد ✅' : 'پیامک مالی شناسایی نشد — فقط واریز/برداشت/خرید/انتقال/کارمزد با مبلغ', n ? '' : 'err');
+      },
+      'x-sms-convert': () => convertSmsRows(),
+      'x-sms-clear': () => { FS.smsRows = []; renderBanksms(); toast('فهرست پاک شد'); },
+      'x-sms-rial': () => {
+        db.settings.smsRial = !db.settings.smsRial; save();
+        toast('پیامک‌ها از این پس ' + (db.settings.smsRial ? 'بر حسب ریال (تقسیم بر ۱۰)' : 'بر حسب تومان') + ' درنظر گرفته می‌شود');
+        renderBanksms();
+      },
       'x-enc-export': () => encExportModal(),
       'x-enc-import': () => encImportModal(),
       'x-snap-list': snapListModal,
