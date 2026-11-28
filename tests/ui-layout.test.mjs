@@ -48,3 +48,13 @@ test('L-01: نسخهٔ inline داخل index.html با سورس هم‌گاه ا
   assert.ok(index.includes('x-loan-edit'), 'کد inline features به‌روز است — build_inline را اجرا کنید');
   assert.ok(!index.includes('<script src="app.features.js"></script>'), 'تگ src باقی نمانده');
 });
+
+test('R-01/I-01: سوییچ واحد پول و دموی راهنما در سورس و نسخهٔ inline موجودند', () => {
+  for (const marker of ['function switchCurrency', 'function showIntroDemo', "'x-intro-replay'", 'name="wz-curr"', 'name="x-curr"', 'C.convertDbCurrency', 'CUR_KEY()']) {
+    assert.ok(feats.includes(marker), 'features: ' + marker);
+    assert.ok(index.includes(marker), 'inline index: ' + marker + ' — build_inline را اجرا کنید');
+  }
+  assert.ok(css.includes('#x-intro'), 'CSS دموی راهنما در app.features.css');
+  assert.ok(css.includes('@media (prefers-reduced-motion:reduce)'), 'احترام به کاهش حرکت');
+  assert.ok(!/(مبلغ|قیمت|کارمزد|سقف|مانده)[^\n<]{0,12}\(تومان\)/.test(index), 'برچسب ثابت (تومان) در نسخهٔ inline نمانده باشد');
+});

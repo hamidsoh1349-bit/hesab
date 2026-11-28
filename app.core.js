@@ -22,7 +22,7 @@
   C.faDig = faDig;
   const fmt = n => Math.round(+n || 0).toLocaleString('en-US');
   C.fmt = fmt;
-  C.money = n => fmt(n) + ' تومان';
+  C.money = (n, unit) => fmt(n) + ' ' + (unit || 'تومان');
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   C.esc = esc;
   const uid = () => 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -176,7 +176,11 @@
     let amount = +(m[1].replace(/[,،\s]/g, ''));
     if (!amount || amount < 1000) return null;
     const rial = /ریال/.test(t) ? true : /تومان/.test(t) ? false : !!opts.rialDefault;
-    if (rial) amount = Math.round(amount / 10);
+    /* واحد هدف ذخیره‌سازی (R-01): پیش‌فرض تومان؛ با opts.target:'rial' خروجی ریالی می‌شود.
+       پیامک دارای واحد (تومان/ریال) به واحد هدف تبدیل می‌شود؛ بی‌واحد طبق rialDefault درنظر گرفته می‌شود. */
+    const target = opts.target === 'rial' ? 'rial' : 'toman';
+    if (rial && target === 'toman') amount = Math.round(amount / 10);
+    else if (!rial && target === 'rial') amount = Math.round(amount * 10);
     let dir;
     if (feeW.test(t)) dir = 'fee';
     else if (inW.test(t) && !outW.test(t)) dir = 'in';
@@ -787,12 +791,53 @@
   C.debtTemplateFill = (tpl, vars) => String(tpl || '')
     .replace('{name}', vars.name || '')
     .replace('{amount}', C.fmt(vars.amount || 0))
+    .replace('{unit}', vars.unit || 'تومان')
     .replace('{dueDate}', vars.dueDate || '')
     .replace('{shop}', vars.shop || '');
 
   /* ---------- مهاجرت اسکیما v3→v4 (همهٔ خوشه‌ها) — سازگاری کامل با پشتیبان قدیمی ---------- */
   C.DEFAULT_CATS = ['اجاره', 'قبوض آب و برق و گاز', 'حقوق کارگر', 'حمل و نقل', 'تعمیرات', 'خرید لوازم', 'متفرقه'];
   C.DEFAULT_INCOME_CATS = ['کمیسیون فروش', 'اجارهٔ املاک', 'سود بانکی', 'سایر درآمدها'];
+  /* ---------- واحد پول دوگانه (R-01): تبدیل یک‌جای همهٔ مبالغ تومان ↔ ریال ----------
+     واحد ذخیره‌سازی = واحد نمایش. هنگام سوییچ، همهٔ فیلدهای پولی با ضریب ۱۰ (→ریال) یا
+     ۰٫۱ (→تومان) تبدیل می‌شوند؛ فیلدهای درصدی/تعدادی (rate، discPct، qty، stock، سکانس‌ها)
+     دست‌نخورده می‌مانند. اگر db قبلاً در واحد هدف باشد کاری نمی‌کند (idempotent). */
+  C.CUR_LABEL = { toman: 'تومان', rial: 'ریال' };
+  C.convertDbCurrency = (dbLike, target) => {
+    const t = target === 'rial' ? 'rial' : 'toman';
+    const cur = (dbLike.settings && dbLike.settings.currency) || 'toman';
+    const res = { changed: 0, currency: t, from: cur };
+    if (cur === t) return res;
+    /* ×۱۰: گرد به ریالِ صحیح؛ ÷۱۰: تقسیم دقیق — ضرب در ۰٫۱ خطای ممیز شناور می‌گذارد (12345×0.1≈1234.5000000001) */
+    const m = v => {
+      const x = +v;
+      if (!Number.isFinite(x)) return v;
+      res.changed++;
+      return t === 'rial' ? Math.round(x * 10) : x / 10;
+    };
+    const obj = (o, keys) => { if (o && typeof o === 'object') keys.forEach(k => { if (k in o) o[k] = m(o[k]); }); };
+    dbLike.settings = dbLike.settings || {};
+    obj(dbLike.settings, ['openingCash']);
+    (dbLike.products || []).forEach(p => obj(p, ['buy', 'sell', 'sellWholesale']));
+    (dbLike.sales || []).forEach(s => { obj(s, ['total']); (s.items || []).forEach(it => obj(it, ['price', 'cost'])); });
+    (dbLike.purchases || []).forEach(p => { obj(p, ['total']); (p.items || []).forEach(it => obj(it, ['price', 'cost'])); });
+    (dbLike.returns || []).forEach(r => { obj(r, ['total']); (r.items || []).forEach(it => obj(it, ['price', 'cost'])); });
+    (dbLike.expenses || []).forEach(e => { obj(e, ['amount']); (e.lines || []).forEach(l => obj(l, ['amount'])); });
+    (dbLike.miscIncome || []).forEach(x => obj(x, ['amount']));
+    (dbLike.incomes || []).forEach(x => obj(x, ['amount']));
+    (dbLike.payments || []).forEach(x => obj(x, ['amount']));
+    (dbLike.cheques || []).forEach(c => obj(c, ['amount']));
+    (dbLike.banks || []).forEach(b => obj(b, ['opening']));
+    (dbLike.bankTx || []).forEach(x => obj(x, ['amount']));
+    (dbLike.loans || []).forEach(l => { obj(l, ['principal', 'fee']); (l.installments || []).forEach(i => obj(i, ['amount', 'penaltyPaid'])); });
+    (dbLike.budgets || []).forEach(b => obj(b, ['amount']));
+    (dbLike.orders || []).forEach(o => (o.items || []).forEach(it => obj(it, ['price', 'cost'])));
+    const op = dbLike.openings || {};
+    Object.keys(op).forEach(k => obj(op[k], ['amount']));
+    dbLike.settings.currency = t;
+    return res;
+  };
+
   C.migrateX = d => {
     if (!d || typeof d !== 'object') return d;
     const S = d.settings = d.settings || {};
@@ -804,6 +849,8 @@
     S.lastManualBackupTs = S.lastManualBackupTs || 0;
     S.csvSep = S.csvSep || ',';
     S.snapKeep = S.snapKeep || 4;
+    /* واحد پول (R-01): دیتای قدیمی تومان است؛ فقط پرچم نرمال می‌شود — تبدیل داده فقط با اکشن کاربر */
+    S.currency = S.currency === 'rial' ? 'rial' : 'toman';
     /* خوشهٔ B — دورهٔ مالی و سرفصل‌ها */
     d.fiscalYears = Array.isArray(d.fiscalYears) ? d.fiscalYears : [];
     S.activeFY = S.activeFY || '';
@@ -831,7 +878,7 @@
     S.penaltyRate = S.penaltyRate == null ? 0 : +S.penaltyRate || 0;
     d.budgets = Array.isArray(d.budgets) ? d.budgets : [];
     d.orders = Array.isArray(d.orders) ? d.orders : [];
-    S.smsTpl = S.smsTpl || '{name} گرامی؛ ماندهٔ حساب شما {amount} تومان است. — {shop}';
+    S.smsTpl = S.smsTpl || '{name} گرامی؛ ماندهٔ حساب شما {amount} {unit} است. — {shop}';
     S.remindNotify = S.remindNotify == null ? true : !!S.remindNotify;
     /* خوشهٔ E — تجربه */
     S.theme = S.theme || 'dark';

@@ -29,6 +29,65 @@
   window.HESAB_FS = FS;
 
   /* ============================================================
+     R-01 — واحد پول دوگانه (تومان/ریال) + I-01 دموی راهنمای اولین اجرا
+     واحد ذخیره‌سازی = واحد نمایش؛ سوییچ از تنظیمات/ویزارد با تبدیل یک‌جای داده‌ها
+     (C.convertDbCurrency در app.core.js — تست‌شده در tests/currency.test.mjs).
+     ============================================================ */
+  const CUR_KEY = () => {
+    /* واحد ویزارد فقط وقتی معتبر است که پنجرهٔ ویزارد واقعاً باز باشد —
+       وگرنه هر FS.wizard رهاشده، سوییچ تنظیمات را بی‌صدا غیرفعال می‌کرد */
+    const wd = document.getElementById('x-wizard');
+    if (FS.wizard && FS.wizard.currency && wd && wd.className === 'show') return FS.wizard.currency;
+    return db && db.settings && db.settings.currency === 'rial' ? 'rial' : 'toman';
+  };
+  const CUR = () => CUR_KEY() === 'rial' ? 'ریال' : 'تومان';
+
+  function switchCurrency(t) {
+    if (CUR_KEY() === t) return;
+    const lbl = C.CUR_LABEL[t] || t;
+    ask('همهٔ مبالغ ذخیره‌شده به «' + lbl + '» تبدیل شود؟ (ضریب ' + (t === 'rial' ? '×۱۰' : '÷۱۰') + ') — پیش از تغییر، یک پشتیبان خودکار در همین دستگاه گرفته می‌شود.', () => {
+      try { localStorage.setItem('hesabdar_pre_curr_' + Date.now(), JSON.stringify(db)); } catch (e) {}
+      const r = C.convertDbCurrency(db, t);
+      db.smsSeen = []; /* هش پیامک‌های پردازش‌شده به واحد قبلی حساس است — از نو قابل شناسایی می‌شوند */
+      save(); renderAll(); showView('settings');
+      toast('واحد پول به ' + lbl + ' تبدیل شد ✅ (' + faDig(r.changed) + ' مقدار)');
+    });
+  }
+
+  /* ---------- I-01 — دموی راهنمای متحرک (قبل از ورود؛ از «تنظیمات» هم قابل اجرا) ---------- */
+  const INTRO_SLIDES = [
+    { icon: '🧾', title: 'ثبت فروش در چند ثانیه', text: 'فاکتور بزنید، نسیه بفروشید، تخفیف بدهید — همه‌چیز آفلاین و بدون اینترنت.',
+      html: '<div class="xi-paper"><span class="xi-ln" style="--i:0"></span><span class="xi-ln" style="--i:1"></span><span class="xi-ln w60" style="--i:2"></span><span class="xi-ln" style="--i:3"></span><span class="xi-ln tot" style="--i:4"></span></div><span class="xi-float">🧾</span>' },
+    { icon: '📦', title: 'کالا و انبار هوشمند', text: 'موجودی با هر فروش خودکار کم و زیاد می‌شود؛ کالای رو به اتمام هشدار می‌دهد.',
+      html: '<div class="xi-bars"><span class="xi-bar" style="--h:62%;--i:0"></span><span class="xi-bar" style="--h:38%;--i:1"></span><span class="xi-bar" style="--h:80%;--i:2"></span><span class="xi-bar" style="--h:52%;--i:3"></span></div><span class="xi-float">📦</span>' },
+    { icon: '💳', title: 'وام و اقساط، بدون فراموشی', text: 'جدول اقساط هر وام را بسازید؛ قسط معوق، جریمه و مانده را خودش حساب می‌کند.',
+      html: '<div class="xi-inst"><div class="xi-row" style="--i:0"><span class="xi-chk">✓</span><span class="xi-ln w70"></span></div><div class="xi-row" style="--i:1"><span class="xi-chk">✓</span><span class="xi-ln w50"></span></div><div class="xi-row" style="--i:2"><span class="xi-chk nxt">۳</span><span class="xi-ln w80"></span></div></div>' },
+    { icon: '📊', title: 'گزارش و ترازنامهٔ زنده', text: 'سود و زیان، ترازنامه و گردش طرف‌حساب‌ها — همه با تقویم شمسی و چاپ مرتب.',
+      html: '<div class="xi-pie"></div><div class="xi-mini"><span class="xi-bar" style="--h:70%;--i:0"></span><span class="xi-bar" style="--h:45%;--i:1"></span><span class="xi-bar" style="--h:88%;--i:2"></span></div><span class="xi-float">📈</span>' },
+    { icon: '💱', title: 'تومان یا ریال؟ انتخاب با شماست', text: 'واحد پول را در تنظیمات عوض کنید؛ همهٔ مبالغ یک‌جا و خودکار تبدیل می‌شوند.',
+      html: '<div class="xi-cur"><span class="xi-chip">تومان</span><span class="xi-swap">⇄</span><span class="xi-chip r">ریال</span></div><span class="xi-float">💱</span>' },
+    { icon: '🔐', title: 'داده‌ها فقط روی همین دستگاه', text: 'پشتیبان‌گیری خودکار + فایل رمزنگاری‌شده؛ هیچ داده‌ای به اینترنت نمی‌رود.',
+      html: '<div class="xi-shield"><span class="xi-lock">🔒</span><span class="xi-ring"></span></div>' }
+  ];
+  function showIntroDemo(onDone) {
+    const done = () => { const d = $('#x-intro'); if (d) d.remove(); (onDone || (() => {}))(); };
+    let d = $('#x-intro');
+    if (!d) { d = document.createElement('div'); d.id = 'x-intro'; document.body.appendChild(d); }
+    let idx = 0;
+    const render = () => {
+      const s = INTRO_SLIDES[idx];
+      d.innerHTML = '<div class="xi-card"><div class="xi-art">' + s.html + '</div>'
+        + '<h2>' + s.icon + ' ' + s.title + '</h2><p>' + s.text + '</p>'
+        + '<div class="xi-dots">' + INTRO_SLIDES.map((_, i) => '<button class="xi-dot' + (i === idx ? ' on' : '') + '" data-i="' + i + '" aria-label="اسلاید ' + faDig(i + 1) + '"></button>').join('') + '</div>'
+        + '<div class="xi-actions"><button class="btn xi-skip">رد کردن</button><button class="btn primary xi-next">' + (idx === INTRO_SLIDES.length - 1 ? 'شروع برنامه ✓' : 'بعدی ›') + '</button></div></div>';
+      d.querySelector('.xi-next').addEventListener('click', () => { if (idx < INTRO_SLIDES.length - 1) { idx++; render(); } else done(); });
+      d.querySelector('.xi-skip').addEventListener('click', done);
+      d.querySelectorAll('.xi-dot').forEach(b => b.addEventListener('click', () => { idx = +b.dataset.i; render(); }));
+    };
+    render();
+  }
+
+  /* ============================================================
      A-03 — لایهٔ ذخیره‌سازی: localStorage (سریع/همیشه) + IndexedDB (حجیم)
      شکل db و JSON پشتیبان عیناً حفظ می‌شود؛ ts جدا از db نگه داشته می‌شود.
      ============================================================ */
@@ -380,7 +439,17 @@
     const looksDemo = db.settings.shopName === 'فروشگاه نمونه';
     const hasData = db.products.length || db.sales.length || db.purchases.length;
     if (hasData && !looksDemo) { db.settings.wizardDone = true; save(); return; } /* کاربر واقعی قدیمی — مزاحم نشو */
-    FS.wizard = { step: 0, name: looksDemo ? 'فروشگاه من' : (db.settings.shopName || 'فروشگاه من'), cash: db.settings.openingCash || 0, products: [], fresh: false };
+    /* I-01: اولین اجرا — اول دموی راهنمای متحرک، بعد ویزارد */
+    if (!db.settings.introSeen) {
+      db.settings.introSeen = true;
+      save();
+      showIntroDemo(startWizard);
+      return;
+    }
+    startWizard();
+  }
+  function startWizard() {
+    FS.wizard = { step: 0, name: db.settings.shopName === 'فروشگاه نمونه' ? 'فروشگاه من' : (db.settings.shopName || 'فروشگاه من'), cash: db.settings.openingCash || 0, products: [], fresh: false, currency: db.settings.currency === 'rial' ? 'rial' : 'toman' };
     ensureWizardDom();
     renderWizard();
   }
@@ -393,8 +462,11 @@
     d.className = 'show';
     const steps = ['فروشگاه', 'صندوق', 'کالاها', 'پشتیبان'];
     let body = '';
-    if (w.step === 0) body = '<label>نام فروشگاه</label><input type="text" id="wz-name" value="' + esc(w.name) + '"><p class="muted small">این نام روی فاکتورها و سربرگ چاپ می‌آید.</p>';
-    if (w.step === 1) body = '<label>موجودی اولیهٔ صندوق (تومان)</label><input data-money id="wz-cash" value="' + (+w.cash || 0).toLocaleString('en-US') + '"><p class="muted small">پول نقدی که همین حالا در صندوق دارید؛ بعداً هم از «دریافت و پرداخت» قابل اصلاح است.</p>';
+    if (w.step === 0) body = '<label>نام فروشگاه</label><input type="text" id="wz-name" value="' + esc(w.name) + '"><p class="muted small">این نام روی فاکتورها و سربرگ چاپ می‌آید.</p>'
+      + '<label style="margin-top:12px">واحد پول برنامه</label><div class="seg">'
+      + [['toman', 'تومان'], ['rial', 'ریال']].map(o => '<label class="segopt' + (w.currency === o[0] ? ' on' : '') + '"><input type="radio" name="wz-curr" value="' + o[0] + '"' + (w.currency === o[0] ? ' checked' : '') + '>' + o[1] + '</label>').join('') + '</div>'
+      + '<p class="muted small">همهٔ مبالغ با همین واحد ذخیره و نمایش داده می‌شوند؛ بعداً از «تنظیمات» با تبدیل یک‌جای داده‌ها قابل تغییر است.</p>';
+    if (w.step === 1) body = '<label>موجودی اولیهٔ صندوق (' + CUR() + ')</label><input data-money id="wz-cash" value="' + (+w.cash || 0).toLocaleString('en-US') + '"><p class="muted small">پول نقدی که همین حالا در صندوق دارید؛ بعداً هم از «دریافت و پرداخت» قابل اصلاح است.</p>';
     if (w.step === 2) body = '<p class="muted small">سه کالای اول را ثبت کنید (می‌توانید خالی بگذارید و بعداً از بخش «کالاها» اضافه کنید):</p>'
       + [0, 1, 2].map(i => '<div class="frow3"><input type="text" id="wz-pn' + i + '" placeholder="نام کالا"><input data-money id="wz-pb' + i + '" placeholder="خرید"><input data-money id="wz-ps' + i + '" placeholder="فروش"></div>').join('');
     if (w.step === 3) body = '<p>✅ آماده‌اید!</p><p class="muted small">پشتیبان‌گیری خودکار فعال است؛ اما هر هفته از تنظیمات یک «فایل پشتیبان» هم بگیرید. داده‌ها فقط روی همین دستگاه می‌ماند.</p>'
@@ -406,6 +478,13 @@
       + '<h2>' + (w.step === 0 ? 'سلام! 🌟' : steps[w.step]) + '</h2>' + body
       + '<div class="factions"><button class="btn" id="wz-skip">' + (w.step === 3 ? 'شروع می‌کنم' : 'رد کردن این مرحله') + '</button><button class="btn primary" id="wz-next">' + (w.step === 3 ? 'پایان و شروع' : 'بعدی ›') + '</button></div></div>';
     bindMoneyInputs(d);
+    d.querySelectorAll('input[name="wz-curr"]').forEach(r => r.addEventListener('change', () => {
+      /* مقدار تایپ‌شدهٔ گام فعلی قبل از رندر مجدد حفظ شود */
+      if (w.step === 0 && $('#wz-name')) w.name = $('#wz-name').value.trim() || w.name;
+      if (w.step === 1 && $('#wz-cash')) w.cash = parseMoney($('#wz-cash'));
+      w.currency = r.value;
+      renderWizard();
+    }));
     const go = () => {
       if (w.step === 0) w.name = $('#wz-name').value.trim() || w.name;
       if (w.step === 1) w.cash = parseMoney($('#wz-cash'));
@@ -427,6 +506,7 @@
         }
         db.settings.shopName = w.name;
         db.settings.openingCash = +w.cash || 0;
+        db.settings.currency = w.currency === 'rial' ? 'rial' : 'toman';
         db.products = w.products.concat(db.products);
         db.settings.wizardDone = true;
         save(); closeModal(); d.className = ''; d.innerHTML = ''; FS.wizard = null;
@@ -542,7 +622,7 @@
       + '<div><label>مبلغ حداکثر</label><input data-money id="jf-max" value="' + esc(f.max) + '"></div><div class="self-end"><button class="btn primary" data-act="x-journal-apply">اعمال فیلتر</button></div></div></div>'
       + '<div class="cards">' + xcard('ورودی بازه', tom(inSum), fmt(rows.filter(r => r.dir === 'in').length) + ' ردیف', '⬇️')
       + xcard('خروجی بازه', tom(outSum), fmt(rows.filter(r => r.dir === 'out').length) + ' ردیف', '⬆️') + '</div>'
-      + '<div class="table-wrap"><table class="tbl"><thead><tr><th>تاریخ</th><th>نوع</th><th>شرح</th><th>طرف حساب</th><th>جهت</th><th>مبلغ (تومان)</th></tr></thead><tbody>'
+      + '<div class="table-wrap"><table class="tbl"><thead><tr><th>تاریخ</th><th>نوع</th><th>شرح</th><th>طرف حساب</th><th>جهت</th><th>مبلغ (' + CUR() + ')</th></tr></thead><tbody>'
       + (shown.length ? shown.map(r => '<tr><td class="nowrap">' + faDate(r.date) + '</td><td>' + badge(KIND_FA[r.type] ? KIND_FA[r.type][0] : 'gray', KIND_FA[r.type] ? KIND_FA[r.type][1] : r.type) + '</td><td>' + esc(r.label) + '</td><td>' + esc(r.party || '—') + '</td><td>' + (r.dir === 'in' ? badge('green', 'ورود') : badge('red', 'خروج')) + '</td><td class="nowrap ' + (r.dir === 'in' ? 'plus' : 'minus') + '">' + fmt(r.amount) + '</td></tr>').join('')
         : '<tr><td colspan="6">' + empty('سندی در این فیلتر نیست') + '</td></tr>')
       + '</tbody></table></div>'
@@ -599,7 +679,7 @@
       + '</tbody></table><table class="ptbl"><thead><tr><th>بدهی‌ها</th><th class="num">مبلغ</th></tr></thead><tbody>'
       + [['طرف حساب‌ها', L.partyDebt], ['چک‌های صادره', L.outCheques], ['وام‌ها', L.loans]].map(x => '<tr><td>' + x[0] + '</td><td class="num">' + fmt(x[1]) + '</td></tr>').join('')
       + '</tbody></table>';
-    printSection('ترازنامه', 'به تاریخ ' + faDate(asOf), t, 'ترازنامه', '<div class="psum"><span>سرمایهٔ خالص</span><b>' + fmt(bs.equity) + ' تومان</b></div>');
+    printSection('ترازنامه', 'به تاریخ ' + faDate(asOf), t, 'ترازنامه', '<div class="psum"><span>سرمایهٔ خالص</span><b>' + fmt(bs.equity) + ' ' + CUR() + '</b></div>');
   }
 
   /* ============================================================
@@ -626,7 +706,7 @@
       + '<tr><td>− جمع هزینه‌ها</td><td class="nowrap minus">' + fmt(pl.expenses) + '</td></tr>'
       + '<tr><td><b>= سود (زیان) خالص</b></td><td class="nowrap"><b class="' + (pl.net >= 0 ? 'plus' : 'minus') + '">' + fmt(pl.net) + '</b></td></tr>'
       + '</tbody></table></div></div>'
-      + '<div class="panel"><h3>هزینه‌ها به تفکیک سرفصل</h3>' + tbl(['سرفصل', 'مبلغ (تومان)'], catRows.length ? catRows : ['<tr><td colspan="2">' + empty('هزینه‌ای در این بازه نیست') + '</td></tr>']) + '</div></div>'
+      + '<div class="panel"><h3>هزینه‌ها به تفکیک سرفصل</h3>' + tbl(['سرفصل', 'مبلغ (' + CUR() + ')'], catRows.length ? catRows : ['<tr><td colspan="2">' + empty('هزینه‌ای در این بازه نیست') + '</td></tr>']) + '</div></div>'
       + '<div class="panel"><h3>درآمدهای متفرقه</h3><div class="hactions"><button class="btn primary" data-act="x-income-new">＋ ثبت درآمد متفرقه</button></div>'
       + tbl(['تاریخ', 'سرفصل', 'طرف حساب', 'نحوهٔ دریافت', 'مبلغ', ''],
         incomes.map(m => '<tr><td class="nowrap">' + faDate(m.date) + '</td><td>' + esc(m.cat) + '</td><td>' + esc(m.party || '—') + '</td><td>' + (PAY_LABEL[m.pay] || 'نقدی') + '</td><td class="nowrap plus">' + fmt(m.amount) + '</td><td><button class="ibtn" data-act="x-income-del" data-id="' + m.id + '">🗑</button></td></tr>'))
@@ -640,12 +720,12 @@
       + [['فروش', pl.revenue], ['برگشت از فروش', -pl.returnsAmt], ['بهای تمام‌شده', -pl.cogs], ['سود ناخالص', pl.gross], ['درآمدهای متفرقه', pl.misc], ['هزینه‌ها', -pl.expenses]]
         .map(x => '<tr><td>' + x[0] + '</td><td class="num">' + fmt(x[1]) + '</td></tr>').join('')
       + '</tbody></table>';
-    printSection('صورت سود و زیان', 'از ' + faDate(from) + ' تا ' + faDate(to), t, 'سود-و-زیان', '<div class="psum"><span>سود خالص دوره</span><b>' + fmt(pl.net) + ' تومان (' + faDig(pl.margin) + '٪ فروش)</b></div>');
+    printSection('صورت سود و زیان', 'از ' + faDate(from) + ' تا ' + faDate(to), t, 'سود-و-زیان', '<div class="psum"><span>سود خالص دوره</span><b>' + fmt(pl.net) + ' ' + CUR() + ' (' + faDig(pl.margin) + '٪ فروش)</b></div>');
   }
   function incomeModal() {
     openModal('<h3 class="mtitle">✨ ثبت درآمد متفرقه</h3><form id="frm-income">'
       + '<div class="frow2"><div><label>سرفصل درآمد</label><select id="mi-cat">' + db.cats.income.map(c => '<option>' + esc(c) + '</option>').join('') + '</select></div>'
-      + '<div><label>مبلغ (تومان)</label><input data-money id="mi-amount" placeholder="مثلاً 500,000"></div></div>'
+      + '<div><label>مبلغ (' + CUR() + ')</label><input data-money id="mi-amount" placeholder="مثلاً 500,000"></div></div>'
       + '<div class="frow2"><div>' + jdateInput('mi-date', today(), 'تاریخ') + '</div>'
       + '<div><label>طرف حساب (اختیاری)</label><input type="text" id="mi-party" list="parties-list">' + partiesDatalist() + '</div></div>'
       + '<label>نحوهٔ دریافت</label><div class="seg"><label class="segopt on"><input type="radio" name="mi-pay" value="cash" checked>نقدی (صندوق)</label><label class="segopt"><input type="radio" name="mi-pay" value="bank">بانک</label><label class="segopt"><input type="radio" name="mi-pay" value="none">ثبت دفتری بدون وجه</label></div>'
@@ -802,10 +882,10 @@
     openModal('<h3 class="mtitle">' + (l ? '✏️ ویرایش وام / فروش اقساطی' : '💳 وام / فروش اقساطی جدید') + '</h3><form id="frm-loan"' + (l ? ' data-edit="' + l.id + '"' : '') + '>'
       + '<label>نوع</label><div class="seg"><label class="segopt' + (typeIn ? ' on' : '') + '"><input type="radio" name="ln-type" value="in"' + (typeIn ? ' checked' : '') + '>وام می‌گیرم (تسهیلات)</label><label class="segopt' + (typeIn ? '' : ' on') + '"><input type="radio" name="ln-type" value="out"' + (typeIn ? '' : ' checked') + '>فروش اقساطی به مشتری</label></div>'
       + '<label>طرف حساب (وام‌دهنده/مشتری)</label><input type="text" id="ln-party" list="parties-list" value="' + esc(l ? (l.party || '') : '') + '" placeholder="مثلاً بانک ملی یا آقای رضایی">' + partiesDatalist()
-      + '<div class="frow2"><div><label>مبلغ اصل (تومان)</label><input data-money id="ln-principal" value="' + (l ? fmt(l.principal) : '') + '" placeholder="مثلاً 20,000,000"></div>'
+      + '<div class="frow2"><div><label>مبلغ اصل (' + CUR() + ')</label><input data-money id="ln-principal" value="' + (l ? fmt(l.principal) : '') + '" placeholder="مثلاً 20,000,000"></div>'
       + '<div>' + jdateInput('ln-start', l ? (l.startDate || today()) : today(), 'تاریخ دریافت/فروش') + '</div></div>'
       + '<div class="frow3"><div><label>تعداد اقساط</label><input type="number" id="ln-n" min="1" value="' + (l ? (l.installments || []).length : 12) + '"></div>'
-      + '<div><label>کارمزد هر قسط (تومان)</label><input data-money id="ln-fee" value="' + (l ? fmt(l.fee || 0) : '0') + '"></div>'
+      + '<div><label>کارمزد هر قسط (' + CUR() + ')</label><input data-money id="ln-fee" value="' + (l ? fmt(l.fee || 0) : '0') + '"></div>'
       + '<div><label>نرخ سالانه ٪</label><input type="number" id="ln-rate" value="' + (l ? (l.rate || 0) : 0) + '" step="0.1"></div></div>'
       + '<label>نوع جدول</label><div class="seg"><label class="segopt' + (mode === 'simple' ? ' on' : '') + '"><input type="radio" name="ln-mode" value="simple"' + (mode === 'simple' ? ' checked' : '') + '>ساده (اقساط مساوی)</label><label class="segopt' + (mode === 'advanced' ? ' on' : '') + '"><input type="radio" name="ln-mode" value="advanced"' + (mode === 'advanced' ? ' checked' : '') + '>پیشرفته (اصل مساوی + کارمزد روی مانده)</label></div>'
       + '<label>وصل وجوه</label><div class="seg"><label class="segopt' + (via === 'cash' ? ' on' : '') + '"><input type="radio" name="ln-via" value="cash"' + (via === 'cash' ? ' checked' : '') + '>صندوق</label><label class="segopt' + (via === 'bank' ? ' on' : '') + '"><input type="radio" name="ln-via" value="bank"' + (via === 'bank' ? ' checked' : '') + '>بانک</label></div>'
@@ -838,7 +918,7 @@
   /* جدول ویرایش اقساط داخل مودال — مبلغ/سررسید/وضعیت هر قسط قابل اصلاح است */
   function loanInstEditor(inst) {
     return '<label>جدول اقساط — مبلغ، سررسید و وضعیت هر قسط قابل ویرایش است</label>'
-      + tbl(['#', 'سررسید', 'مبلغ (تومان)', 'پرداخت شده'],
+      + tbl(['#', 'سررسید', 'مبلغ (' + CUR() + ')', 'پرداخت شده'],
         inst.map((i, ix) => '<tr><td>' + faDig(ix + 1) + '</td>'
           + '<td><input type="text" class="jdate le-due" data-iso="' + (i.dueDate || '') + '" value="' + jFmt(i.dueDate || '') + '" style="max-width:125px" readonly placeholder="—"></td>'
           + '<td><input data-money class="le-amt" value="' + fmt(i.amount || 0) + '" style="max-width:135px"></td>'
@@ -930,10 +1010,10 @@
   function loanPrint(loanId) {
     const l = (db.loans || []).find(x => x.id === loanId); if (!l) return;
     const s = C.loanStatus(l);
-    const t = '<table class="ptbl"><thead><tr><th class="num">#</th><th>سررسید</th><th class="num">مبلغ (تومان)</th><th>وضعیت</th></tr></thead><tbody>'
+    const t = '<table class="ptbl"><thead><tr><th class="num">#</th><th>سررسید</th><th class="num">مبلغ (' + CUR() + ')</th><th>وضعیت</th></tr></thead><tbody>'
       + (l.installments || []).map(i => '<tr><td class="num">' + faDig(i.no) + '</td><td>' + faDate(i.dueDate) + '</td><td class="num">' + fmt(i.amount) + '</td><td>' + (i.paid ? 'پرداخت‌شده ' + faDate(i.paidDate) : 'در جریان') + '</td></tr>').join('')
       + '</tbody></table>';
-    printSection('جدول اقساط', (l.type === 'in' ? 'وام از ' : 'فروش اقساطی به ') + (l.party || '—') + ' — اصل ' + fmt(l.principal), t, 'اقساط', '<div class="psum"><span>ماندهٔ باقیمانده</span><b>' + fmt(s.remaining) + ' تومان</b></div>');
+    printSection('جدول اقساط', (l.type === 'in' ? 'وام از ' : 'فروش اقساطی به ') + (l.party || '—') + ' — اصل ' + fmt(l.principal), t, 'اقساط', '<div class="psum"><span>ماندهٔ باقیمانده</span><b>' + fmt(s.remaining) + ' ' + CUR() + '</b></div>');
   }
 
   /* ============================================================
@@ -960,7 +1040,7 @@
     const mk = FS.budgetMonth || C.jalaliKey(today());
     openModal('<h3 class="mtitle">🎯 بودجهٔ جدید</h3><form id="frm-budget">'
       + '<label>سرفصل هزینه</label><select id="bg-cat">' + db.cats.expense.map(c => '<option>' + esc(c) + '</option>').join('') + '</select>'
-      + '<div class="frow2"><div><label>سقف ماهانه (تومان)</label><input data-money id="bg-amount" placeholder="مثلاً 3,000,000"></div>'
+      + '<div class="frow2"><div><label>سقف ماهانه (' + CUR() + ')</label><input data-money id="bg-amount" placeholder="مثلاً 3,000,000"></div>'
       + '<div><label>ماه شمسی (مثال: ' + mk + ')</label><input type="text" id="bg-month" value="' + mk + '" placeholder="1405-08"></div></div>'
       + '<div class="factions"><button type="button" class="btn" data-act="close-modal">انصراف</button><button class="btn primary">ثبت بودجه</button></div></form>');
     bindMoneyInputs($('#modalBody'));
@@ -1039,7 +1119,7 @@
     const t = '<table class="ptbl"><thead><tr><th>#</th><th>کالا</th><th class="num">تعداد</th><th class="num">قیمت واحد</th><th class="num">جمع</th></tr></thead><tbody>'
       + (o.items || []).map((i, ix) => '<tr><td class="num">' + faDig(ix + 1) + '</td><td>' + esc(i.name) + '</td><td class="num">' + fmt(i.qty) + '</td><td class="num">' + fmt(i.price) + '</td><td class="num">' + fmt(i.price * i.qty) + '</td></tr>').join('')
       + '</tbody></table>';
-    printSection('پیش‌فاکتور فروش', 'مشتری: ' + (o.customer || '—') + ' — ' + faDate(o.date), t, 'پیش-فاکتور', '<div class="psum"><span>جمع کل</span><b>' + fmt(o.total) + ' تومان</b></div><div class="psign"><span>امضای فروشنده</span><span>امضای مشتری</span></div>');
+    printSection('پیش‌فاکتور فروش', 'مشتری: ' + (o.customer || '—') + ' — ' + faDate(o.date), t, 'پیش-فاکتور', '<div class="psum"><span>جمع کل</span><b>' + fmt(o.total) + ' ' + CUR() + '</b></div><div class="psign"><span>امضای فروشنده</span><span>امضای مشتری</span></div>');
   }
 
   /* ============================================================
@@ -1050,7 +1130,7 @@
     const rep = C.tagReport(db);
     el.innerHTML = '<div class="viewhead"><h2>🏷 برچسب‌ها</h2><div class="hactions"><button class="btn" data-act="x-tags-print">🖨 چاپ</button></div></div>'
       + '<div class="panel"><p class="muted small">برچسب را در فرم فروش/هزینه/دریافت‌وپرداخت انتخاب کنید (مثلاً «نوروز ۱۴۰۵» یا «شعبهٔ ۲») تا جمع و روندش اینجا بیاید. مدیریت برچسب‌ها در تنظیمات است.</p></div>'
-      + tbl(['برچسب', 'تعداد سند', 'آخرین استفاده', 'جمع مبلغ (تومان)'],
+      + tbl(['برچسب', 'تعداد سند', 'آخرین استفاده', 'جمع مبلغ (' + CUR() + ')'],
         rep.map(r => '<tr><td>' + badge('blue', esc(r.tag)) + '</td><td>' + faDig(r.count) + '</td><td class="nowrap">' + faDate(r.last) + '</td><td class="nowrap"><b>' + fmt(r.total) + '</b></td></tr>'))
       + '<div class="sumline">جمع همهٔ برچسب‌ها با دفتر روزنامه هم‌جمع است (فیلتر نوع).</div>';
   }
@@ -1163,8 +1243,8 @@
       + '<label>نام کالا</label><input type="text" id="pr-name" value="' + (p ? esc(p.name) : '') + '" placeholder="مثلاً شیر پرچرب ۱ لیتری">'
       + '<div class="frow2"><div><label>دستهٔ کالا</label><select id="pr-cat">' + productCatOptions(p && p.cat) + '</select></div>'
       + '<div class="self-end"><button type="button" class="btn sm" data-act="x-pcat-add">＋ دستهٔ جدید</button></div></div>'
-      + '<div class="frow2"><div><label>قیمت خرید (تومان)</label><input data-money id="pr-buy" value="' + (p ? p.buy.toLocaleString('en-US') : '') + '"></div>'
-      + '<div><label>قیمت فروش (تومان)</label><input data-money id="pr-sell" value="' + (p ? p.sell.toLocaleString('en-US') : '') + '"></div></div>'
+      + '<div class="frow2"><div><label>قیمت خرید (' + CUR() + ')</label><input data-money id="pr-buy" value="' + (p ? p.buy.toLocaleString('en-US') : '') + '"></div>'
+      + '<div><label>قیمت فروش (' + CUR() + ')</label><input data-money id="pr-sell" value="' + (p ? p.sell.toLocaleString('en-US') : '') + '"></div></div>'
       + '<div class="frow2"><div><label>قیمت فروش عمده (اختیاری)</label><input data-money id="pr-wsell" value="' + (p && p.sellWholesale ? p.sellWholesale.toLocaleString('en-US') : '') + '" placeholder="برای فروش کارتنی/عمده"></div>'
       + '<div><label>حداقل موجودی (هشدار)</label><input type="number" id="pr-min" min="0" value="' + (p ? +p.min || 0 : 0) + '"></div></div>'
       + '<div class="frow2"><div><label>واحد شمارش</label><select id="pr-unit">' + UNITS.map(u => '<option' + (p && p.unit === u ? ' selected' : '') + '>' + u + '</option>').join('') + '</select></div>'
@@ -1269,7 +1349,7 @@
       + '<div><label>واحد فروش</label><select id="sl-unit"><option value="1">واحد مبنا (' + (db.products[0].unit || 'عدد') + ')</option>'
       + (db.products[0].packQty > 0 ? '<option value="' + db.products[0].packQty + '">' + esc(db.products[0].unit === 'عدد' ? 'کارتن/بسته' : db.products[0].unit) + ' ' + faDig(db.products[0].packQty) + 'تایی</option>' : '') + '</select></div>'
       + '<div><label>تعداد</label><input type="number" id="sl-qty" min="1" value="1"></div>'
-      + '<div><label>قیمت واحد (تومان)</label><input data-money id="sl-price" value="' + db.products[0].sell.toLocaleString('en-US') + '"></div>'
+      + '<div><label>قیمت واحد (' + CUR() + ')</label><input data-money id="sl-price" value="' + db.products[0].sell.toLocaleString('en-US') + '"></div>'
       + '<div class="self-end"><button type="button" class="btn" data-act="cart-add">افزودن ＋</button></div></div>'
       + tagChipsHtml(s ? s.tags : [])
       + '<div class="frow2"><div><label>📎 پیوست (فیش/چک/قرارداد)</label><input type="file" id="sl-files" accept="image/*" multiple></div></div>'
@@ -1645,7 +1725,7 @@
     el.innerHTML = '<div class="viewhead"><h2>📨 پیامک بانکی</h2><div class="hactions"><button class="btn primary" data-act="x-sms-scan">🔎 شناسایی پیامک‌های بانکی</button></div></div>'
       + '<div class="panel"><h3>چطور کار می‌کند؟</h3>'
       + '<p class="small muted">در نسخهٔ نصبی اندروید، با زدن «شناسایی» آخرین پیامک‌های صندوق ورودی خوانده می‌شوند (فقط بار اول از شما مجوز خواندن پیامک پرسیده می‌شود) و واریزها، برداشت‌ها، خریدها، انتقال‌ها و کارمزدها با مبلغ، نام بانک و ۴ رقم کارت استخراج می‌شوند. پردازش کامل <b>روی دستگاه</b> انجام می‌شود و هیچ پیامکی به اینترنت نمی‌رود. بعد تیک سندها را بزنید و به «گردش بانکی» تبدیل کنید.</p>'
-      + '<p class="small muted">واحد پیامک‌های بانک شما: <button class="btn small" data-act="x-sms-rial">' + (db.settings.smsRial !== false ? 'ریال (تقسیم بر ۱۰) — تغییر به تومان' : 'تومان — تغییر به ریال') + '</button>'
+      + '<p class="small muted">پیامک‌های بی‌واحد به‌صورت: <button class="btn small" data-act="x-sms-rial">' + (db.settings.smsRial !== false ? 'ریال' : 'تومان') + '</button> درنظر گرفته می‌شوند — پیامک‌های دارای واحد (تومان/ریال) خودکار به واحد برنامه («' + CUR() + '») تبدیل می‌شوند.'
       + (db.banks.length ? ' — حساب پیش‌فرض پیامک‌های بی‌نام: <select id="sms-bank" onchange="HESAB_SMS_BANK_SAVE(this.value)" style="max-width:180px">' + bankOpts + '</select>' : ' — اول از بخش «بانک‌ها» یک حساب بانکی بسازید') + '</p></div>'
       + '<div class="panel"><h3>✂️ چسباندن دستی (نسخهٔ وب / پیامک گم‌شده)</h3>'
       + '<textarea id="sms-paste" rows="4" placeholder="هر پیامک در یک خط؛ مثلا:\nواریز 2500000 تومان از بانک ملت به کارت 6037****1234\nبرداشت 900000 ریال از بانک ملت، کارت 5859****5678"></textarea>'
@@ -1670,7 +1750,7 @@
     const inList = new Set(FS.smsRows.map(r => r.h));
     let added = 0;
     rawArr.forEach(x => {
-      const p = C.parseBankSms(x.t, { rialDefault: db.settings.smsRial });
+      const p = C.parseBankSms(x.t, { rialDefault: db.settings.smsRial, target: CUR_KEY() });
       if (!p) return;
       const date = x.d ? C.isoOf(new Date(+x.d || Date.now())) : C.todayISO();
       const h = [p.bank, date, p.amount, p.dir, p.card].join('|');
@@ -1912,7 +1992,12 @@
     const p = db.settings.profile || {};
     const pinOn = !!db.settings.pinRec;
     el.insertAdjacentHTML('beforeend',
-      '<div class="panel"><h3>🔐 امنیت</h3>'
+      '<div class="panel"><h3>💱 واحد پول</h3>'
+      + '<div class="seg">'
+      + '<label class="segopt' + (CUR_KEY() === 'toman' ? ' on' : '') + '"><input type="radio" name="x-curr" value="toman"' + (CUR_KEY() === 'toman' ? ' checked' : '') + '>تومان</label>'
+      + '<label class="segopt' + (CUR_KEY() === 'rial' ? ' on' : '') + '"><input type="radio" name="x-curr" value="rial"' + (CUR_KEY() === 'rial' ? ' checked' : '') + '>ریال</label></div>'
+      + '<p class="muted small" style="margin-top:8px">همهٔ مبالغ با این واحد نمایش و ذخیره می‌شوند. با تغییر واحد، داده‌های فعلی یک‌جا تبدیل می‌شوند (پشتیبان خودکار). مثال: ' + fmt(25000) + ' ' + CUR() + '</p></div>'
+      + '<div class="panel"><h3>🔐 امنیت</h3>'
       + '<p class="muted small" style="margin-top:0">' + (pinOn ? 'قفل PIN فعال است (قفل خودکار پس از ' + faDig(db.settings.lockMins) + ' دقیقه بی‌کاری).' : 'برنامه الان بدون قفل است؛ برای دادهٔ مالی، PIN بگذارید.') + '</p>'
       + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" data-act="x-pin-set">' + (pinOn ? 'تغییر/حذف PIN' : 'فعال‌سازی PIN') + '</button>'
       + '<button class="btn" data-act="x-lock-now">🔒 قفل کردن الان</button></div></div>'
@@ -1957,7 +2042,7 @@
       + '<label><input type="checkbox" id="x-remind-toggle"' + (db.settings.remindNotify ? ' checked' : '') + '> اعلان یادآور چک و قسط (در مرورگر با اجازهٔ شما)</label>'
       + '<p class="muted small">در نسخهٔ نصبی اندروید، یادآورها با پل بومی زمان‌بندی می‌شوند. خلاصهٔ یادآورها در «آمار» هم می‌آید.</p></div>'
       + '<div class="panel"><h3>🗑 سطل زباله</h3><button class="btn" data-act="x-open-trash">مشاهده و بازگردانی سندهای حذف‌شده</button></div>'
-      + '<div class="panel"><h3>📖 راهنما</h3><button class="btn" data-act="x-open-help">راهنما و پرسش‌های متداول</button></div>'
+      + '<div class="panel"><h3>📖 راهنما</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="x-open-help">راهنما و پرسش‌های متداول</button><button class="btn" data-act="x-intro-replay">🎬 دموی راهنمای برنامه</button></div></div>'
       + '<div class="panel"><h3>🧩 چیدمان منو (E-02)</h3><p class="muted small" style="margin-top:0">آیتم‌های منوی کنار را می‌توانید پنهان کنید؛ از منوی کشویی همیشه در دسترس‌اند.</p>'
       + navPrefsHtml() + '</div>');
     /* فرم پروفایل */
@@ -1996,6 +2081,8 @@
     $$('#view-settings input[name="x-theme"]').forEach(r => r.addEventListener('change', () => {
       db.settings.theme = r.value; applyTheme(); save(); toast('تم تغییر کرد');
     }));
+    /* واحد پول (R-01) — تغییر با تبدیل یک‌جای داده‌ها */
+    $$('#view-settings input[name="x-curr"]').forEach(r => r.addEventListener('change', () => switchCurrency(r.value)));
     const sep = $('#csv-sep');
     if (sep) sep.addEventListener('change', () => { db.settings.csvSep = sep.value; save(); });
   }
@@ -2205,7 +2292,7 @@
     if (bal <= 0) return;
     const reg = (db.parties || []).find(p => p.name === ledgerName);
     const phone = reg && reg.phone ? reg.phone.replace(/^0/, '+98') : '';
-    const txt = C.debtTemplateFill(db.settings.smsTpl || '', { name: ledgerName, amount: bal, shop: db.settings.shopName || '' });
+    const txt = C.debtTemplateFill(db.settings.smsTpl || '', { name: ledgerName, amount: bal, shop: db.settings.shopName || '', unit: CUR() });
     const wa = phone ? 'https://wa.me/' + phone.replace(/\+/g, '') + '?text=' + encodeURIComponent(txt) : 'https://wa.me/?text=' + encodeURIComponent(txt);
     const sms = phone ? 'sms:' + phone + '?body=' + encodeURIComponent(txt) : 'sms:?body=' + encodeURIComponent(txt);
     el.insertAdjacentHTML('beforeend', '<div class="panel"><h3>📤 یادآوری بدهی (D-05)</h3>'
@@ -2460,7 +2547,7 @@
       'x-sms-clear': () => { FS.smsRows = []; renderBanksms(); toast('فهرست پاک شد'); },
       'x-sms-rial': () => {
         db.settings.smsRial = !db.settings.smsRial; save();
-        toast('پیامک‌ها از این پس ' + (db.settings.smsRial ? 'بر حسب ریال (تقسیم بر ۱۰)' : 'بر حسب تومان') + ' درنظر گرفته می‌شود');
+        toast('پیامک‌های بی‌واحد از این پس ' + (db.settings.smsRial ? 'بر حسب ریال' : 'بر حسب تومان') + ' درنظر گرفته می‌شود');
         renderBanksms();
       },
       'x-enc-export': () => encExportModal(),
@@ -2482,23 +2569,24 @@
       /* یادآوری بدهی */
       'x-debt-wa': () => {
         const ph = toEn(($('#debt-phone') || {}).value || '').replace(/\D/g, '');
-        const txt = C.debtTemplateFill(db.settings.smsTpl || '', { name: ledgerName, amount: ledgerOf(ledgerName).balance, shop: db.settings.shopName || '' });
+        const txt = C.debtTemplateFill(db.settings.smsTpl || '', { name: ledgerName, amount: ledgerOf(ledgerName).balance, shop: db.settings.shopName || '', unit: CUR() });
         const url = 'https://wa.me/' + (ph ? (ph.startsWith('0') ? '98' + ph.slice(1) : ph) : '') + '?text=' + encodeURIComponent(txt);
         if (window.HesabAndroid && window.HesabAndroid.openUrl) window.HesabAndroid.openUrl(url);
         else window.open(url, '_blank');
       },
       'x-debt-sms': () => {
         const ph = toEn(($('#debt-phone') || {}).value || '').replace(/\D/g, '');
-        const txt = C.debtTemplateFill(db.settings.smsTpl || '', { name: ledgerName, amount: ledgerOf(ledgerName).balance, shop: db.settings.shopName || '' });
+        const txt = C.debtTemplateFill(db.settings.smsTpl || '', { name: ledgerName, amount: ledgerOf(ledgerName).balance, shop: db.settings.shopName || '', unit: CUR() });
         window.location.href = 'sms:' + ph + '?body=' + encodeURIComponent(txt);
       },
       'x-debt-copy': () => {
-        const txt = C.debtTemplateFill(db.settings.smsTpl || '', { name: ledgerName, amount: ledgerOf(ledgerName).balance, shop: db.settings.shopName || '' });
+        const txt = C.debtTemplateFill(db.settings.smsTpl || '', { name: ledgerName, amount: ledgerOf(ledgerName).balance, shop: db.settings.shopName || '', unit: CUR() });
         if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('متن کپی شد ✅'));
         else toast('کپی ممکن نشد', 'err');
       },
       /* راهنما */
       'x-open-help': () => showView('help'),
+      'x-intro-replay': () => showIntroDemo(() => {}),
       'x-rerender': () => renderAll(),
       'x-logo-del': () => { db.settings.profile = db.settings.profile || {}; db.settings.profile.logo = ''; save(); renderSettings(); toast('لوگو حذف شد'); },
       'x-nav-reset': () => { db.settings.navHidden = []; save(); applyNavPrefs(); renderSettings(); toast('چیدمان به حالت پیش‌فرض برگشت'); }
