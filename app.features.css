@@ -84,6 +84,21 @@ body.theme-light .empty,body.theme-light .note{color:var(--mut)}
 body.theme-light .plus{color:#0a7a45}
 body.theme-light .minus{color:#b91c1c}
 body.theme-light .profit{color:#0a7a45}
+/* ---------- R-02 — تم روشن/سیستم: خوانایی متن کاشی‌ها و دکمه‌های کشو ----------
+   در تم تیره متن‌ها با زمینهٔ تیره خوانا هستند؛ در تم روشن زمینه روشن می‌شود ولی
+   همین متن‌ها تیره می‌ماندند (عنوان کاشی‌های آمار و دکمه‌های کشو = تیره روی تیره). */
+body.theme-light .card .t{color:#1f2d47;font-weight:700}
+body.theme-light .card .sub{color:#4a5e7d}
+body.theme-light .card .v{color:#16233b}
+body.theme-light #drawer .dgrid button{background:#eef2f8;border-color:var(--line);color:#16233b}
+body.theme-light #drawer .dgrid button:hover,body.theme-light #drawer .dgrid button:active{background:#dce7f7}
+body.theme-light #drawer .dgrid button.active{background:#e8f1fd;border-color:#0a7a45;color:#0a7a45;font-weight:700}
+/* دموی راهنما همیشه زمینهٔ تیرهٔ خودش را دارد — متن‌ها روشن می‌مانند */
+body.theme-light #x-intro .xi-card h2{color:#e7eefc}
+body.theme-light #x-intro .xi-card p{color:#9fb0cc}
+/* هایلایت لحظه‌ای پنل هدف پس از پرش از منوی «عملیات اولیه» */
+.panel-flash{animation:panelFlash 1.6s ease}
+@keyframes panelFlash{0%,55%{box-shadow:0 0 0 3px rgba(16,185,129,.6),0 0 24px rgba(16,185,129,.25)}100%{box-shadow:none}}
 /* چاپ همیشه زمینهٔ روشن */
 @media print{body.theme-light{background:#fff!important}}
 

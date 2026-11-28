@@ -438,10 +438,12 @@
     /* دمو اولین اجرا هم به حساب می‌آید — کاربر می‌تواند «شروع تازه» را انتخاب کند */
     const looksDemo = db.settings.shopName === 'فروشگاه نمونه';
     const hasData = db.products.length || db.sales.length || db.purchases.length;
-    if (hasData && !looksDemo) { db.settings.wizardDone = true; save(); return; } /* کاربر واقعی قدیمی — مزاحم نشو */
-    /* I-01: اولین اجرا — اول دموی راهنمای متحرک، بعد ویزارد */
-    if (!db.settings.introSeen) {
+    if (hasData && !looksDemo) { db.settings.wizardDone = true; db.settings.introSeen = true; try { localStorage.setItem('hesabdar_intro_done', '1'); } catch (e) {} save(); return; } /* کاربر واقعی قدیمی — مزاحم نشو */
+    /* I-01: اولین اجرا پس از نصب — معرفی و راهنمای متحرک قبل از ورود به برنامه؛
+       پرچم localStorage مستقل از دیتابیس تا با هر شکل seed/بازیابی پشتیبان هم درست کار کند */
+    if (!db.settings.introSeen && !localStorage.getItem('hesabdar_intro_done')) {
       db.settings.introSeen = true;
+      try { localStorage.setItem('hesabdar_intro_done', '1'); } catch (e) {}
       save();
       showIntroDemo(startWizard);
       return;
@@ -1690,7 +1692,7 @@
      ============================================================ */
   function catsPanelHtml() {
     const ex = db.cats.expense || [], inc = db.cats.income || [], pc = db.productCats || [], tg = db.tags || [];
-    return '<div class="panel"><h3>🗂 سرفصل‌ها، دسته‌ها و برچسب‌ها</h3>'
+    return '<div class="panel" id="panel-cats"><h3>🗂 سرفصل‌ها، دسته‌ها و برچسب‌ها</h3>'
       + '<div class="frow2"><div><label>سرفصل‌های هزینه</label><div class="chips">' + ex.map(c => '<span class="chip">' + esc(c) + '<button type="button" class="ibtn" data-act="x-cat-del" data-kind="expense" data-name="' + esc(c) + '" title="حذف اگر بلااستفاده">✕</button></span>').join('') + '</div>'
       + '<div class="frow2"><input type="text" id="cat-exp-new" placeholder="سرفصل هزینهٔ جدید"><button class="btn" data-act="x-cat-add" data-kind="expense">افزودن</button></div></div>'
       + '<div><label>سرفصل‌های درآمد</label><div class="chips">' + inc.map(c => '<span class="chip">' + esc(c) + '</span>').join('') + '</div>'
@@ -1947,7 +1949,7 @@
   function fiscalPanelHtml() {
     const fys = db.fiscalYears || [];
     const cur = C.fyOf(today(), fys);
-    return '<div class="panel"><h3>📅 دورهٔ مالی</h3>'
+    return '<div class="panel" id="panel-fiscal"><h3>📅 دورهٔ مالی</h3>'
       + (fys.length ? '<div class="table-wrap"><table class="tbl"><thead><tr><th>دوره</th><th>از</th><th>تا</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'
         + fys.map(f => '<tr><td>' + esc(f.name) + '</td><td class="nowrap">' + faDate(f.start) + '</td><td class="nowrap">' + faDate(f.end) + '</td>'
           + '<td>' + (f.closed ? badge('gray', 'بسته') : badge('green', 'فعال')) + '</td>'
@@ -1992,7 +1994,7 @@
     const p = db.settings.profile || {};
     const pinOn = !!db.settings.pinRec;
     el.insertAdjacentHTML('beforeend',
-      '<div class="panel"><h3>💱 واحد پول</h3>'
+      '<div class="panel" id="panel-currency"><h3>💱 واحد پول</h3>'
       + '<div class="seg">'
       + '<label class="segopt' + (CUR_KEY() === 'toman' ? ' on' : '') + '"><input type="radio" name="x-curr" value="toman"' + (CUR_KEY() === 'toman' ? ' checked' : '') + '>تومان</label>'
       + '<label class="segopt' + (CUR_KEY() === 'rial' ? ' on' : '') + '"><input type="radio" name="x-curr" value="rial"' + (CUR_KEY() === 'rial' ? ' checked' : '') + '>ریال</label></div>'
@@ -2353,7 +2355,7 @@
         { v: 'trash', l: 'سطل زباله', ic: '🗑' },
         { v: 'help', l: 'راهنما', ic: '📖' }]
     });
-    DRAWERS.ops.groups = [NAV_GROUPS[0], NAV_GROUPS[1]];
+    DRAWERS.ops.groups = [NAV_GROUPS[0], NAV_GROUPS[1], SETUP_GROUP]; /* R-02 — گروه عملیات اولیه حفظ شود */
     DRAWERS.reports.groups = [NAV_GROUPS[2], NAV_GROUPS[NAV_GROUPS.length - 1]];
     /* دکمهٔ جستجو در نوار بالا (E-04) */
     const tb = document.querySelector('.topbar');

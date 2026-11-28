@@ -58,3 +58,19 @@ test('R-01/I-01: سوییچ واحد پول و دموی راهنما در سور
   assert.ok(css.includes('@media (prefers-reduced-motion:reduce)'), 'احترام به کاهش حرکت');
   assert.ok(!/(مبلغ|قیمت|کارمزد|سقف|مانده)[^\n<]{0,12}\(تومان\)/.test(index), 'برچسب ثابت (تومان) در نسخهٔ inline نمانده باشد');
 });
+
+test('R-02/I-01: منوی «عملیات اولیه»، پرش به پنل و خوانایی تم روشن', () => {
+  /* گروه منو با ۵ آیتم به ترتیب درخواست کاربر + پرش به پنل هدف */
+  for (const marker of ['عملیات اولیه', "a:'frm-settings'", "a:'panel-cats'", "a:'panel-currency'", "a:'panel-fiscal'", "v:'help',l:'راهنما و پرسش‌های متداول'", 'SETUP_GROUP', 'data-anchor', 'function jumpToPanel']) {
+    assert.ok(index.includes(marker), 'shell/inline index: ' + marker);
+  }
+  /* شناسهٔ پنل‌های هدف + پرچم مستقل دموی اولین اجرا */
+  for (const marker of ['id="panel-currency"', 'id="panel-cats"', 'id="panel-fiscal"', 'hesabdar_intro_done']) {
+    assert.ok(feats.includes(marker), 'features: ' + marker);
+    assert.ok(index.includes(marker), 'inline index: ' + marker + ' — build_inline را اجرا کنید');
+  }
+  /* خوانایی کاشی‌ها و دکمه‌های کشو در تم روشن + هایلایت پنل */
+  for (const marker of ['body.theme-light .card .t', 'body.theme-light #drawer .dgrid button', '.panel-flash']) {
+    assert.ok(css.includes(marker), 'css: ' + marker);
+  }
+});

@@ -861,6 +861,21 @@ body.theme-light .empty,body.theme-light .note{color:var(--mut)}
 body.theme-light .plus{color:#0a7a45}
 body.theme-light .minus{color:#b91c1c}
 body.theme-light .profit{color:#0a7a45}
+/* ---------- R-02 — تم روشن/سیستم: خوانایی متن کاشی‌ها و دکمه‌های کشو ----------
+   در تم تیره متن‌ها با زمینهٔ تیره خوانا هستند؛ در تم روشن زمینه روشن می‌شود ولی
+   همین متن‌ها تیره می‌ماندند (عنوان کاشی‌های آمار و دکمه‌های کشو = تیره روی تیره). */
+body.theme-light .card .t{color:#1f2d47;font-weight:700}
+body.theme-light .card .sub{color:#4a5e7d}
+body.theme-light .card .v{color:#16233b}
+body.theme-light #drawer .dgrid button{background:#eef2f8;border-color:var(--line);color:#16233b}
+body.theme-light #drawer .dgrid button:hover,body.theme-light #drawer .dgrid button:active{background:#dce7f7}
+body.theme-light #drawer .dgrid button.active{background:#e8f1fd;border-color:#0a7a45;color:#0a7a45;font-weight:700}
+/* دموی راهنما همیشه زمینهٔ تیرهٔ خودش را دارد — متن‌ها روشن می‌مانند */
+body.theme-light #x-intro .xi-card h2{color:#e7eefc}
+body.theme-light #x-intro .xi-card p{color:#9fb0cc}
+/* هایلایت لحظه‌ای پنل هدف پس از پرش از منوی «عملیات اولیه» */
+.panel-flash{animation:panelFlash 1.6s ease}
+@keyframes panelFlash{0%,55%{box-shadow:0 0 0 3px rgba(16,185,129,.6),0 0 24px rgba(16,185,129,.25)}100%{box-shadow:none}}
 /* چاپ همیشه زمینهٔ روشن */
 @media print{body.theme-light{background:#fff!important}}
 
@@ -2099,7 +2114,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.6.0';
+const APP_VER='1.7.0';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -2489,8 +2504,15 @@ const NAV_GROUPS=[
   {v:'reports',tab:'cheques',l:'گزارش چک',ic:'📄'}]},
  {label:'تحلیل',ic:'📊',items:[
   {v:'stats',l:'آمارها',ic:'📊'},{v:'settings',l:'تنظیمات',ic:'⚙️'}]}];
+/* R-02 — گروه «عملیات اولیه»: میان‌برهای راه‌اندازی؛ با data-anchor به پنل مربوط در تنظیمات می‌پرد */
+const SETUP_GROUP={ic:'🧰',label:'عملیات اولیه',items:[
+ {ic:'🏪',v:'settings',a:'frm-settings',l:'مشخصات فروشگاه'},
+ {ic:'🗂',v:'settings',a:'panel-cats',l:'سرفصل‌ها، دسته‌ها و برچسب‌ها'},
+ {ic:'💱',v:'settings',a:'panel-currency',l:'واحد پول'},
+ {ic:'📅',v:'settings',a:'panel-fiscal',l:'دورهٔ مالی'},
+ {ic:'📖',v:'help',l:'راهنما و پرسش‌های متداول'}]};
 const DRAWERS={
- ops:{t:'کلیه عملیات‌ها',groups:[NAV_GROUPS[0],NAV_GROUPS[1]]},
+ ops:{t:'کلیه عملیات‌ها',groups:[NAV_GROUPS[0],NAV_GROUPS[1],SETUP_GROUP]},
  reports:{t:'کلیه گزارش‌ها',groups:[NAV_GROUPS[2]]},
  backup:{t:'پشتیبانی — روش‌های ذخیره',groups:null}};
 let drawerKey=null;
@@ -2503,7 +2525,7 @@ function renderDrawer(){
  const D=DRAWERS[drawerKey];
  $('#drawer-title').textContent=D.t;
  let h='';
- if(D.groups)h=D.groups.map(g=>'<div class="dsec"><div class="dtitle">'+g.ic+' '+g.label+'</div><div class="dgrid">'+g.items.map(it=>'<button data-act="navsub" data-view="'+it.v+'"'+(it.tab?' data-tab="'+it.tab+'"':'')+'>'+it.ic+' '+it.l+'</button>').join('')+'</div></div>').join('');
+ if(D.groups)h=D.groups.map(g=>'<div class="dsec"><div class="dtitle">'+g.ic+' '+g.label+'</div><div class="dgrid">'+g.items.map(it=>'<button data-act="navsub" data-view="'+it.v+'"'+(it.tab?' data-tab="'+it.tab+'"':'')+(it.a?' data-anchor="'+it.a+'"':'')+'>'+it.ic+' '+it.l+'</button>').join('')+'</div></div>').join('');
  else h=
   '<div class="dsec"><div class="dtitle">💾 پشتیبان‌گیری و بازیابی</div><div class="dgrid">'
   +'<button data-act="export">⬇️ دریافت فایل پشتیبان (JSON)</button>'
@@ -2525,6 +2547,8 @@ function renderDrawer(){
 }
 function openDrawer(k){drawerKey=(drawerKey===k)?null:k;if(!drawerKey)backToDrawer=null;renderDrawer()}
 function closeDrawer(){drawerKey=null;renderDrawer()}
+/* R-02 — پرش به پنل موردنظر (اسکرول نرم + هایلایت سبز لحظه‌ای) */
+function jumpToPanel(id){setTimeout(()=>{const el=document.getElementById(id);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('panel-flash');void el.offsetWidth;el.classList.add('panel-flash');setTimeout(()=>el.classList.remove('panel-flash'),1700)},90)}
 function updateNavActive(){
  const inOps=NAV_GROUPS[0].items.some(it=>it.v===view)||NAV_GROUPS[1].items.some(it=>it.v===view);
  const inRep=NAV_GROUPS[2].items.some(it=>it.v===view);
@@ -4317,7 +4341,7 @@ document.addEventListener('click',e=>{
  const act=t.dataset.act;
  const A={
   nav:()=>{showView(t.dataset.view,t.dataset.back?{fromBack:true}:undefined);$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show')},
-  navsub:()=>{if(t.dataset.tab)ledgerTab=t.dataset.tab;backToDrawer=drawerKey;closeDrawer();showView(t.dataset.view,{fromDrawer:true});$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show')},
+  navsub:()=>{if(t.dataset.tab)ledgerTab=t.dataset.tab;backToDrawer=drawerKey;closeDrawer();showView(t.dataset.view,{fromDrawer:true});$('#sidebar').classList.remove('open');$('#scrim').classList.remove('show');if(t.dataset.anchor)jumpToPanel(t.dataset.anchor)},
   bnav:()=>{const k=t.dataset.b;if(k==='home'){backToDrawer=null;closeDrawer();if(view!=='dashboard')showView('dashboard')}else openDrawer(k)},
   'drawer-close':()=>{backToDrawer=null;closeDrawer()},
   'ledger-tab':()=>{ledgerTab=t.dataset.tab;renderReports()},
@@ -4979,10 +5003,12 @@ showView('dashboard');
     /* دمو اولین اجرا هم به حساب می‌آید — کاربر می‌تواند «شروع تازه» را انتخاب کند */
     const looksDemo = db.settings.shopName === 'فروشگاه نمونه';
     const hasData = db.products.length || db.sales.length || db.purchases.length;
-    if (hasData && !looksDemo) { db.settings.wizardDone = true; save(); return; } /* کاربر واقعی قدیمی — مزاحم نشو */
-    /* I-01: اولین اجرا — اول دموی راهنمای متحرک، بعد ویزارد */
-    if (!db.settings.introSeen) {
+    if (hasData && !looksDemo) { db.settings.wizardDone = true; db.settings.introSeen = true; try { localStorage.setItem('hesabdar_intro_done', '1'); } catch (e) {} save(); return; } /* کاربر واقعی قدیمی — مزاحم نشو */
+    /* I-01: اولین اجرا پس از نصب — معرفی و راهنمای متحرک قبل از ورود به برنامه؛
+       پرچم localStorage مستقل از دیتابیس تا با هر شکل seed/بازیابی پشتیبان هم درست کار کند */
+    if (!db.settings.introSeen && !localStorage.getItem('hesabdar_intro_done')) {
       db.settings.introSeen = true;
+      try { localStorage.setItem('hesabdar_intro_done', '1'); } catch (e) {}
       save();
       showIntroDemo(startWizard);
       return;
@@ -6231,7 +6257,7 @@ showView('dashboard');
      ============================================================ */
   function catsPanelHtml() {
     const ex = db.cats.expense || [], inc = db.cats.income || [], pc = db.productCats || [], tg = db.tags || [];
-    return '<div class="panel"><h3>🗂 سرفصل‌ها، دسته‌ها و برچسب‌ها</h3>'
+    return '<div class="panel" id="panel-cats"><h3>🗂 سرفصل‌ها، دسته‌ها و برچسب‌ها</h3>'
       + '<div class="frow2"><div><label>سرفصل‌های هزینه</label><div class="chips">' + ex.map(c => '<span class="chip">' + esc(c) + '<button type="button" class="ibtn" data-act="x-cat-del" data-kind="expense" data-name="' + esc(c) + '" title="حذف اگر بلااستفاده">✕</button></span>').join('') + '</div>'
       + '<div class="frow2"><input type="text" id="cat-exp-new" placeholder="سرفصل هزینهٔ جدید"><button class="btn" data-act="x-cat-add" data-kind="expense">افزودن</button></div></div>'
       + '<div><label>سرفصل‌های درآمد</label><div class="chips">' + inc.map(c => '<span class="chip">' + esc(c) + '</span>').join('') + '</div>'
@@ -6488,7 +6514,7 @@ showView('dashboard');
   function fiscalPanelHtml() {
     const fys = db.fiscalYears || [];
     const cur = C.fyOf(today(), fys);
-    return '<div class="panel"><h3>📅 دورهٔ مالی</h3>'
+    return '<div class="panel" id="panel-fiscal"><h3>📅 دورهٔ مالی</h3>'
       + (fys.length ? '<div class="table-wrap"><table class="tbl"><thead><tr><th>دوره</th><th>از</th><th>تا</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody>'
         + fys.map(f => '<tr><td>' + esc(f.name) + '</td><td class="nowrap">' + faDate(f.start) + '</td><td class="nowrap">' + faDate(f.end) + '</td>'
           + '<td>' + (f.closed ? badge('gray', 'بسته') : badge('green', 'فعال')) + '</td>'
@@ -6533,7 +6559,7 @@ showView('dashboard');
     const p = db.settings.profile || {};
     const pinOn = !!db.settings.pinRec;
     el.insertAdjacentHTML('beforeend',
-      '<div class="panel"><h3>💱 واحد پول</h3>'
+      '<div class="panel" id="panel-currency"><h3>💱 واحد پول</h3>'
       + '<div class="seg">'
       + '<label class="segopt' + (CUR_KEY() === 'toman' ? ' on' : '') + '"><input type="radio" name="x-curr" value="toman"' + (CUR_KEY() === 'toman' ? ' checked' : '') + '>تومان</label>'
       + '<label class="segopt' + (CUR_KEY() === 'rial' ? ' on' : '') + '"><input type="radio" name="x-curr" value="rial"' + (CUR_KEY() === 'rial' ? ' checked' : '') + '>ریال</label></div>'
@@ -6894,7 +6920,7 @@ showView('dashboard');
         { v: 'trash', l: 'سطل زباله', ic: '🗑' },
         { v: 'help', l: 'راهنما', ic: '📖' }]
     });
-    DRAWERS.ops.groups = [NAV_GROUPS[0], NAV_GROUPS[1]];
+    DRAWERS.ops.groups = [NAV_GROUPS[0], NAV_GROUPS[1], SETUP_GROUP]; /* R-02 — گروه عملیات اولیه حفظ شود */
     DRAWERS.reports.groups = [NAV_GROUPS[2], NAV_GROUPS[NAV_GROUPS.length - 1]];
     /* دکمهٔ جستجو در نوار بالا (E-04) */
     const tb = document.querySelector('.topbar');
