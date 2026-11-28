@@ -2126,7 +2126,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.9.0';
+const APP_VER='1.9.1';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -2512,7 +2512,7 @@ const NAV_GROUPS=[
   {v:'reports',tab:'sales',l:'گزارش فروش',ic:'📄'},{v:'reports',tab:'purchases',l:'گزارش خرید',ic:'📄'},
   {v:'reports',tab:'retsales',l:'گزارش برگشت از فروش',ic:'📄'},{v:'reports',tab:'retpurchases',l:'گزارش برگشت از خرید',ic:'📄'},
   {v:'reports',tab:'expenses',l:'گزارش هزینه',ic:'📄'},{v:'products',l:'لیست کالاها',ic:'📦'},
-  {v:'parties',l:'طرف حساب‌ها',ic:'🤝'},{v:'reports',tab:'banks',l:'گزارش بانک',ic:'📄'},
+  {v:'parties',l:'طرف حساب‌ها',ic:'🤝'},{v:'reports',tab:'banks',l:'گزارش بانک',ic:'📄'},{v:'reports',tab:'bankledger',l:'🏦 معین حساب‌های بانکی',ic:'🏦'},
   {v:'reports',tab:'cheques',l:'گزارش چک',ic:'📄'}]},
  {label:'تحلیل',ic:'📊',items:[
   {v:'stats',l:'آمارها',ic:'📊'},{v:'settings',l:'تنظیمات',ic:'⚙️'}]}];
@@ -2548,6 +2548,7 @@ function renderDrawer(){
   +'<div class="dsec"><div class="dtitle">🖨 خروجی چاپ، PDF و عکس</div><div class="dgrid">'
   +'<button data-act="navsub" data-view="reports" data-tab="sales">📄 گزارش‌ها (چاپ/PDF/JPG)</button>'
   +'<button data-act="navsub" data-view="reports" data-tab="cheques">📝 دفتر چک‌ها</button>'
+  +'<button data-act="navsub" data-view="reports" data-tab="bankledger">🏦 معین حساب‌های بانکی</button>'
   +'<button data-act="navsub" data-view="parties">🤝 طرف حساب‌ها</button>'
   +'</div></div>'
   +'<div class="dsec"><div class="dtitle">📊 تحلیل</div><div class="dgrid">'
@@ -3133,15 +3134,30 @@ function bankLedgerRows(){
  });
  return rows.filter(r=>!r.date||((!bankLedgerFrom||r.date>=bankLedgerFrom)&&(!bankLedgerTo||r.date<=bankLedgerTo)));
 }
+function bankLedgerEmpty(){return '<div class="viewhead"><h2>دفتر معین بانک</h2></div>'+empty('اول از بخش «بانک‌ها» یک حساب بانکی بسازید؛ سپس دفتر معین همان حساب اینجا دیده و چاپ می‌شود.')}
+/* E-06 — به‌روزرسانی در هر دو زمینه: نمای کامل دفتر معین یا تب گزارش‌ها */
+function bankLedgerRefresh(){if(view==='reports')renderReports();else renderBankLedger()}
+function bankLedgerTabHtml(){
+ /* E-06 — «معین حساب‌های بانکی» به‌عنوان یکی از گزارش‌های نمای «گزارش‌ها» (با چاپ/PDF/JPG) */
+ if(!db.banks.length)return empty('اول از بخش «بانک‌ها» یک حساب بانکی بسازید؛ سپس «معین حساب‌های بانکی» اینجا دیده و چاپ می‌شود.');
+ return '<div class="hactions" style="margin:-4px 0 12px;flex-wrap:wrap">'+paperSel()
+  +'<button class="btn primary" data-act="print-bankledger">🖨 چاپ (با پیش‌نمایش)</button><button class="btn" data-act="pdf-bankledger">⬇ PDF</button><button class="btn" data-act="jpg-bankledger">🖼 JPG + اشتراک</button></div>'
+  +bankLedgerContentHtml();
+}
 function renderBankLedger(){
  const el=$('#view-bankledger');
- if(!db.banks.length){el.innerHTML='<div class="viewhead"><h2>دفتر معین بانک</h2></div>'+empty('اول از بخش «بانک‌ها» یک حساب بانکی بسازید؛ سپس دفتر معین همان حساب اینجا دیده و چاپ می‌شود.');return}
+ if(!db.banks.length){el.innerHTML=bankLedgerEmpty();return}
+ el.innerHTML='<div class="viewhead"><h2>دفتر معین بانک — '+esc(bankLedgerId==='all'?'همهٔ حساب‌های بانکی':bankLedgerName(bankLedgerId))+'</h2><div class="hactions">'
+  +'<button class="btn" data-act="nav" data-view="banks">→ برگشت به بانک‌ها</button>'+paperSel()
+  +'<button class="btn primary" data-act="print-bankledger">🖨 چاپ (با پیش‌نمایش)</button><button class="btn" data-act="pdf-bankledger">⬇ PDF دفتر معین</button><button class="btn" data-act="jpg-bankledger">🖼 JPG + اشتراک</button></div></div>'
+  +bankLedgerContentHtml();
+}
+function bankLedgerContentHtml(){
  if(!bankLedgerId||(bankLedgerId!=='all'&&!db.banks.some(b=>b.id===bankLedgerId)))bankLedgerId=(bankFilter&&bankFilter!=='all')?bankFilter:db.banks[0].id;
  const rows=bankLedgerRows();
  let run=0;
  const tDebit=sum(rows.map(r=>r.debit)),tCredit=sum(rows.map(r=>r.credit));
  const balNow=bankLedgerId==='all'?banksTotal():bankBalance(bankLedgerId);
- const title=bankLedgerId==='all'?'همهٔ حساب‌های بانکی':bankLedgerName(bankLedgerId);
  const body=rows.map((r,i)=>{
   run+=r.debit-r.credit;
   return '<tr><td class="nowrap">'+fmt(i+1)+'</td><td class="nowrap">'+(r.kind==='opening'?'اول دوره':faDate(r.date))+'</td>'
@@ -3149,10 +3165,7 @@ function renderBankLedger(){
   +'<td class="nowrap">'+(r.debit?fmt(r.debit):'—')+'</td><td class="nowrap">'+(r.credit?fmt(r.credit):'—')+'</td>'
   +'<td class="nowrap">'+fmt(Math.abs(run))+' <span class="badge '+(run>=0?'green':'red')+'">'+(run>=0?'موجود':'منفی')+'</span></td></tr>';
  }).join('');
- el.innerHTML='<div class="viewhead"><h2>دفتر معین بانک — '+esc(title)+'</h2><div class="hactions">'
-  +'<button class="btn" data-act="nav" data-view="banks">→ برگشت به بانک‌ها</button>'+paperSel()
-  +'<button class="btn primary" data-act="print-bankledger">🖨 چاپ (با پیش‌نمایش)</button><button class="btn" data-act="pdf-bankledger">⬇ PDF دفتر معین</button><button class="btn" data-act="jpg-bankledger">🖼 JPG + اشتراک</button></div></div>'
-  +'<div class="muted small" style="margin:-6px 0 12px">فروشگاه: <b>'+esc(db.settings.shopName)+'</b> — تهیه‌شده در '+faDate(today())+'</div>'
+ return '<div class="muted small" style="margin:-6px 0 12px">فروشگاه: <b>'+esc(db.settings.shopName)+'</b> — تهیه‌شده در '+faDate(today())+'</div>'
   +'<div class="ledgerhead"><select id="bankLedgerSel"><option value="all">همهٔ حساب‌ها</option>'+db.banks.map(b=>'<option value="'+b.id+'"'+(bankLedgerId===b.id?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select></div>'
   +'<div class="panel"><h3>بازهٔ تاریخ</h3><div class="frow2">'+jdateInput('blg-from',bankLedgerFrom,'از تاریخ')+jdateInput('blg-to',bankLedgerTo,'تا تاریخ')+'</div>'
   +'<div style="margin-top:10px;display:flex;gap:8px"><button class="btn sm" data-act="blg-all">همهٔ دوره</button><button class="btn sm" data-act="blg-30">۳۰ روز اخیر</button></div></div>'
@@ -3673,7 +3686,7 @@ function renderReports(){
 }
 
 
-const LEDGER_TABS=[['sales','فاکتورهای فروش'],['purchases','فاکتورهای خرید'],['retsales','برگشت فروش'],['retpurchases','برگشت خرید'],['expenses','هزینه‌ها'],['finance','دریافت و پرداخت'],['banks','گردش بانک‌ها'],['cheques','چک‌ها']];
+const LEDGER_TABS=[['sales','فاکتورهای فروش'],['purchases','فاکتورهای خرید'],['retsales','برگشت فروش'],['retpurchases','برگشت خرید'],['expenses','هزینه‌ها'],['finance','دریافت و پرداخت'],['banks','گردش بانک‌ها'],['bankledger','🏦 معین حساب‌های بانکی'],['cheques','چک‌ها']];
 function chqSearch(c,Q){
  const g=q=>toEn((q||'').trim());
  const no=g(Q.no),sy=g(Q.sayadi),dt=g(Q.date);
@@ -3707,7 +3720,7 @@ function chequeLedgerHtml(){
 function ledgerSection(){
  const lt=LEDGER_TABS.find(x=>x[0]===ledgerTab)||LEDGER_TABS[0];
  return '<div class="panel" style="margin-top:16px"><h3>'+lt[1]+'</h3>'
-  +'<div id="ledger-box">'+({sales:salesLedgerHtml,purchases:purchasesLedgerHtml,retsales:()=>returnsLedgerHtml('sale'),retpurchases:()=>returnsLedgerHtml('purchase'),expenses:expensesLedgerHtml,finance:financeLedgerHtml,banks:banksLedgerHtml,cheques:chequeLedgerHtml}[ledgerTab]||salesLedgerHtml)()+'</div>'
+  +'<div id="ledger-box">'+({sales:salesLedgerHtml,purchases:purchasesLedgerHtml,retsales:()=>returnsLedgerHtml('sale'),retpurchases:()=>returnsLedgerHtml('purchase'),expenses:expensesLedgerHtml,finance:financeLedgerHtml,banks:banksLedgerHtml,bankledger:bankLedgerTabHtml,cheques:chequeLedgerHtml}[ledgerTab]||salesLedgerHtml)()+'</div>'
   +'</div>';
 }
 
@@ -4555,8 +4568,8 @@ document.addEventListener('click',e=>{
   'print-bankledger':()=>printBankLedger(),
   'pdf-bankledger':()=>{printBankLedger(1);pdfExport('دفتر-معین-بانک')},
   'jpg-bankledger':()=>{printBankLedger(1);imgExport('دفتر-معین-بانک')},
-  'blg-all':()=>{bankLedgerFrom='';bankLedgerTo='';renderBankLedger()},
-  'blg-30':()=>{bankLedgerFrom=dayISO(30);bankLedgerTo='';renderBankLedger()},
+  'blg-all':()=>{bankLedgerFrom='';bankLedgerTo='';bankLedgerRefresh()},
+  'blg-30':()=>{bankLedgerFrom=dayISO(30);bankLedgerTo='';bankLedgerRefresh()},
   'cart-add':()=>cartAdd(),
   'cart-add-buy':()=>cartAddBuy(),
   'cart-del':()=>{cart.splice(+t.dataset.i,1);renderCart()},
@@ -4620,8 +4633,8 @@ document.addEventListener('change',e=>{
  else if(el.name==='pm-method'&&$('#pm-cheqfields')){$('#pm-cheqfields').style.display=el.value==='cheque'?'':'none'}
  else if(el.id==='finFilter'){finFilter=el.value;renderReports()}
  else if(el.id==='lg-from'||el.id==='lg-to'){ledgerFrom=$('#lg-from').dataset.iso||'';ledgerTo=$('#lg-to').dataset.iso||'';renderLedger()}
- else if(el.id==='blg-from'||el.id==='blg-to'){bankLedgerFrom=$('#blg-from').dataset.iso||'';bankLedgerTo=$('#blg-to').dataset.iso||'';renderBankLedger()}
- else if(el.id==='bankLedgerSel'){bankLedgerId=el.value;renderBankLedger()}
+ else if(el.id==='blg-from'||el.id==='blg-to'){bankLedgerFrom=$('#blg-from').dataset.iso||'';bankLedgerTo=$('#blg-to').dataset.iso||'';bankLedgerRefresh()}
+ else if(el.id==='bankLedgerSel'){bankLedgerId=el.value;bankLedgerRefresh()}
 });
 document.addEventListener('input',e=>{
  const id=e.target.id||'';

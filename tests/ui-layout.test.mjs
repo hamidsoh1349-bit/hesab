@@ -101,7 +101,7 @@ test('E-03/E-04/E-05: ویرایش مانده اول بانک + دفتر معی�
   for (const marker of ['id="view-bankledger"', 'bankledger:renderBankLedger', 'function bankLedgerRows',
     'function renderBankLedger', 'function printBankLedger', "'bank-ledger-open'", "'print-bankledger'",
     "'pdf-bankledger'", "'jpg-bankledger'", 'data-view="bankledger"', "'blg-all'", "'blg-30'",
-    "else if(el.id==='bankLedgerSel'){bankLedgerId=el.value;renderBankLedger()}"]) {
+    "else if(el.id==='bankLedgerSel'){bankLedgerId=el.value;bankLedgerRefresh()}"]) {
     assert.ok(index.includes(marker), 'shell/inline: ' + marker);
   }
   assert.ok(feats.includes("{ v: 'bankledger', l: 'دفتر معین بانک', ic: '🏦' }"), 'آیتم کشوی گزارش‌ها (نویگیشن بار)');
@@ -112,4 +112,17 @@ test('E-03/E-04/E-05: ویرایش مانده اول بانک + دفتر معی�
     "const rep=backToDrawer==='reports'||REPORT_VIEWS.includes(view)"]) {
     assert.ok(index.includes(marker), 'shell/inline: ' + marker);
   }
+});
+
+test('E-06: «معین حساب‌های بانکی» در قسمت گزارش (تب نمای گزارش‌ها + منو + خروجی چاپ)', () => {
+  for (const marker of ["['bankledger','🏦 معین حساب‌های بانکی']", 'bankledger:bankLedgerTabHtml',
+    'function bankLedgerTabHtml', 'function bankLedgerContentHtml', 'function bankLedgerRefresh',
+    "{v:'reports',tab:'bankledger',l:'🏦 معین حساب‌های بانکی',ic:'🏦'}",
+    'data-view="reports" data-tab="bankledger"',
+    "if(view==='reports')renderReports();else renderBankLedger()"]) {
+    assert.ok(index.includes(marker), 'shell/inline: ' + marker);
+  }
+  /* رندر تب و نمای کامل از یک محتوای مشترک استفاده می‌کنند */
+  assert.ok(index.includes('+bankLedgerContentHtml();'), 'محتوای مشترک در هر دو زمینه');
+  assert.ok(index.includes("const APP_VER='1.9.1';"), 'نسخهٔ 1.9.1');
 });
