@@ -612,3 +612,80 @@ test('خروجی JSON نسخهٔ جدید shape نسخهٔ قدیمی را نگ�
   assert.equal(typeof j.settings.shopName, 'string');
   assert.equal(j.sales[1].total, 598000);
 });
+
+/* ---------- ۲۸. ویرایش وام و ماندهٔ وام از قبل (E-01) ---------- */
+test('E-01: علامت‌گذاری اقساط پرداخت‌شدهٔ از قبل ماندهٔ وام را درست می‌کند', () => {
+  const sch = C.loanSchedule({ principal: 12000000, n: 12, rate: 0, fee: 0, mode: 'simple', start: '2026-05-01' });
+  const l = { id: 'lx', type: 'in', principal: 12000000, installments: sch.installments };
+  assert.equal(C.loanRemaining(l), sch.totalPayable); /* قبل از ثبت، کل جدول باز است */
+  const paid5 = C.sum(sch.installments.slice(0, 5).map(i => i.amount));
+  C.loanApplyPaidCount(l.installments, 5);
+  assert.equal(C.loanStatus(l).paidCount, 5);
+  assert.equal(C.loanRemaining(l), sch.totalPayable - paid5);
+  assert.ok(l.installments[4].paid && l.installments[4].paidDate);
+  assert.ok(!l.installments[5].paid);
+  /* برگشت: کسر تعداد پرداخت‌شده‌ها مانده را کامل برمی‌گرداند */
+  C.loanApplyPaidCount(l.installments, 0);
+  assert.equal(C.loanRemaining(l), sch.totalPayable);
+  /* clamp: تعداد بیشتر از طول جدول خطا نمی‌دهد */
+  C.loanApplyPaidCount(l.installments, 99);
+  assert.equal(C.loanStatus(l).paidCount, 12);
+});
+test('E-01: ویرایش با جدول دستی — مبلغ/سررسید/وضعیت و شماره‌گذاری از نو', () => {
+  const l = fixture().loans.find(x => x.id === 'l1');
+  C.loanApplyEdits(l, { installments: [
+    { dueDate: '2026-12-05', amount: 1500000, paid: true, paidDate: '2026-12-05' },
+    { dueDate: '2027-01-05', amount: 2500000, paid: false },
+    { dueDate: '2027-02-05', amount: -100, paid: false } /* مبلغ منفی → صفر */
+  ] });
+  assert.equal(l.installments.length, 3);
+  assert.equal(l.installments[0].no, 1);
+  assert.equal(l.installments[2].no, 3);
+  assert.equal(l.installments[0].paid, true);
+  assert.equal(l.installments[0].paidDate, '2026-12-05');
+  assert.equal(l.installments[2].amount, 0);
+  assert.equal(C.loanRemaining(l), 2500000);
+});
+test('E-01: تغییر پارامترهای جدول آن را بازسازی و وضعیت پرداخت اقساط را حفظ می‌کند', () => {
+  const sch = C.loanSchedule({ principal: 20000000, n: 10, rate: 0, fee: 0, mode: 'simple', start: '2026-01-01' });
+  const l = { id: 'ly', type: 'in', principal: 20000000, fee: 0, rate: 0, mode: 'simple', startDate: '2026-01-01', installments: sch.installments };
+  C.loanApplyPaidCount(l.installments, 3);
+  C.loanApplyEdits(l, { n: 6, principal: 18000000 });
+  assert.equal(l.installments.length, 6);
+  assert.equal(l.installments.filter(i => i.paid).length, 3); /* ۳ قسط پرداخت‌شده حفظ شد */
+  assert.equal(l.principal, 18000000);
+  assert.equal(l.installments[0].amount, 3000000); /* ۱۸م/۶ */
+  assert.ok(!l.installments[3].paid); /* فقط سه قسط اول پرداخت‌شده است */
+  /* بدون تغییر واقعی، جدول دست نمی‌خورد */
+  const before = JSON.parse(JSON.stringify(l.installments));
+  C.loanApplyEdits(l, { party: 'فقط متن' });
+  assert.deepEqual(l.installments, before);
+});
+test('E-01: ویرایش اطلاعات متنی و وصل وجوه بدون دست‌زدن به جدول', () => {
+  const l = fixture().loans.find(x => x.id === 'l2');
+  const instBefore = JSON.parse(JSON.stringify(l.installments));
+  C.loanApplyEdits(l, { party: 'بانک ملی', note: 'وام قدیمی سال قبل', via: 'bank', bankId: 'b1', type: 'in' });
+  assert.equal(l.party, 'بانک ملی');
+  assert.equal(l.note, 'وام قدیمی سال قبل');
+  assert.equal(l.via, 'bank');
+  assert.equal(l.bankId, 'b1');
+  assert.equal(l.type, 'in');
+  assert.deepEqual(l.installments, instBefore);
+});
+test('E-01: ماندهٔ وام از قبل در ترازنامه درست می‌نشیند', () => {
+  const dbx = fixture();
+  const sch = C.loanSchedule({ principal: 24000000, n: 24, rate: 0, fee: 0, mode: 'simple', start: '2025-11-01' });
+  const l = { id: 'lz', type: 'in', principal: 24000000, via: 'bank', bankId: 'b1', startDate: '2025-11-01', installments: sch.installments };
+  C.loanApplyPaidCount(l.installments, 10);
+  dbx.loans.push(l);
+  const rem = C.loanRemaining(l);
+  assert.ok(rem > 0 && rem < sch.totalPayable);
+  const bs = C.balanceSheet(dbx, '9999-12-31');
+  const l1rem = C.loanRemaining(dbx.loans.find(x => x.id === 'l1'));
+  assert.equal(bs.liabilities.loans, rem + l1rem); /* وام l1 فیکسچر هم حساب می‌شود */
+  assert.equal(bs.balanced, true);
+  /* بعد از ویرایش به ۱۵ قسط پرداخت‌شده، بدهی ترازنامه کم می‌شود */
+  C.loanApplyEdits(l, { n: 24, installments: l.installments.map(i => ({ dueDate: i.dueDate, amount: i.amount, paid: l.installments.indexOf(i) < 15 })) });
+  const bs2 = C.balanceSheet(dbx, '9999-12-31');
+  assert.ok(bs2.liabilities.loans < bs.liabilities.loans);
+});

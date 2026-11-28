@@ -774,6 +774,7 @@
     const rate = db.settings.penaltyRate || 0;
     return '<div class="panel"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><h3 style="margin:0">' + (l.type === 'in' ? '📥 وام از ' : '📤 اقساط به ') + esc(party) + '</h3>'
       + '<div class="nowrap"><button class="btn sm" data-act="x-loan-pay" data-id="' + l.id + '">💵 پرداخت قسط</button>'
+      + '<button class="btn sm" data-act="x-loan-edit" data-id="' + l.id + '">✏️ ویرایش</button>'
       + '<button class="btn sm" data-act="x-loan-settle-all" data-id="' + l.id + '">✅ تسویهٔ کامل</button>'
       + '<button class="btn sm" data-act="x-loan-print" data-id="' + l.id + '">🖨 جدول اقساط</button>'
       + '<button class="ibtn" data-act="x-loan-del" data-id="' + l.id + '">🗑</button></div></div>'
@@ -791,47 +792,109 @@
         }))
       + '</div>';
   }
-  function loanModal() {
+  /* مودال ثبت وام جدید یا ویرایش وام موجود (E-01) — editId اختیاری */
+  function loanModal(editId) {
     const banks = db.banks || [];
-    openModal('<h3 class="mtitle">💳 وام / فروش اقساطی جدید</h3><form id="frm-loan">'
-      + '<label>نوع</label><div class="seg"><label class="segopt on"><input type="radio" name="ln-type" value="in" checked>وام می‌گیرم (تسهیلات)</label><label class="segopt"><input type="radio" name="ln-type" value="out">فروش اقساطی به مشتری</label></div>'
-      + '<label>طرف حساب (وام‌دهنده/مشتری)</label><input type="text" id="ln-party" list="parties-list" placeholder="مثلاً بانک ملی یا آقای رضایی">' + partiesDatalist()
-      + '<div class="frow2"><div><label>مبلغ اصل (تومان)</label><input data-money id="ln-principal" placeholder="مثلاً 20,000,000"></div>'
-      + '<div>' + jdateInput('ln-start', today(), 'تاریخ دریافت/فروش') + '</div></div>'
-      + '<div class="frow3"><div><label>تعداد اقساط</label><input type="number" id="ln-n" min="1" value="12"></div>'
-      + '<div><label>کارمزد هر قسط (تومان)</label><input data-money id="ln-fee" value="0"></div>'
-      + '<div><label>نرخ سالانه ٪</label><input type="number" id="ln-rate" value="0" step="0.1"></div></div>'
-      + '<label>نوع جدول</label><div class="seg"><label class="segopt on"><input type="radio" name="ln-mode" value="simple" checked>ساده (اقساط مساوی)</label><label class="segopt"><input type="radio" name="ln-mode" value="advanced">پیشرفته (اصل مساوی + کارمزد روی مانده)</label></div>'
-      + '<label>وصل وجوه</label><div class="seg"><label class="segopt on"><input type="radio" name="ln-via" value="cash" checked>صندوق</label><label class="segopt"><input type="radio" name="ln-via" value="bank">بانک</label></div>'
-      + '<div id="ln-bankrow" style="display:none"><label>حساب بانکی</label><select id="ln-bank">' + banks.map(b => '<option value="' + b.id + '">' + esc(b.name) + '</option>').join('') + '</select></div>'
+    const l = editId ? (db.loans || []).find(x => x.id === editId) : null;
+    const via = l ? (l.via === 'bank' ? 'bank' : 'cash') : 'cash';
+    const mode = l ? (l.mode === 'advanced' ? 'advanced' : 'simple') : 'simple';
+    const typeIn = !l || l.type === 'in';
+    openModal('<h3 class="mtitle">' + (l ? '✏️ ویرایش وام / فروش اقساطی' : '💳 وام / فروش اقساطی جدید') + '</h3><form id="frm-loan"' + (l ? ' data-edit="' + l.id + '"' : '') + '>'
+      + '<label>نوع</label><div class="seg"><label class="segopt' + (typeIn ? ' on' : '') + '"><input type="radio" name="ln-type" value="in"' + (typeIn ? ' checked' : '') + '>وام می‌گیرم (تسهیلات)</label><label class="segopt' + (typeIn ? '' : ' on') + '"><input type="radio" name="ln-type" value="out"' + (typeIn ? '' : ' checked') + '>فروش اقساطی به مشتری</label></div>'
+      + '<label>طرف حساب (وام‌دهنده/مشتری)</label><input type="text" id="ln-party" list="parties-list" value="' + esc(l ? (l.party || '') : '') + '" placeholder="مثلاً بانک ملی یا آقای رضایی">' + partiesDatalist()
+      + '<div class="frow2"><div><label>مبلغ اصل (تومان)</label><input data-money id="ln-principal" value="' + (l ? fmt(l.principal) : '') + '" placeholder="مثلاً 20,000,000"></div>'
+      + '<div>' + jdateInput('ln-start', l ? (l.startDate || today()) : today(), 'تاریخ دریافت/فروش') + '</div></div>'
+      + '<div class="frow3"><div><label>تعداد اقساط</label><input type="number" id="ln-n" min="1" value="' + (l ? (l.installments || []).length : 12) + '"></div>'
+      + '<div><label>کارمزد هر قسط (تومان)</label><input data-money id="ln-fee" value="' + (l ? fmt(l.fee || 0) : '0') + '"></div>'
+      + '<div><label>نرخ سالانه ٪</label><input type="number" id="ln-rate" value="' + (l ? (l.rate || 0) : 0) + '" step="0.1"></div></div>'
+      + '<label>نوع جدول</label><div class="seg"><label class="segopt' + (mode === 'simple' ? ' on' : '') + '"><input type="radio" name="ln-mode" value="simple"' + (mode === 'simple' ? ' checked' : '') + '>ساده (اقساط مساوی)</label><label class="segopt' + (mode === 'advanced' ? ' on' : '') + '"><input type="radio" name="ln-mode" value="advanced"' + (mode === 'advanced' ? ' checked' : '') + '>پیشرفته (اصل مساوی + کارمزد روی مانده)</label></div>'
+      + '<label>وصل وجوه</label><div class="seg"><label class="segopt' + (via === 'cash' ? ' on' : '') + '"><input type="radio" name="ln-via" value="cash"' + (via === 'cash' ? ' checked' : '') + '>صندوق</label><label class="segopt' + (via === 'bank' ? ' on' : '') + '"><input type="radio" name="ln-via" value="bank"' + (via === 'bank' ? ' checked' : '') + '>بانک</label></div>'
+      + '<div id="ln-bankrow" style="display:' + (via === 'bank' ? '' : 'none') + '"><label>حساب بانکی</label><select id="ln-bank">' + banks.map(b => '<option value="' + b.id + '"' + (l && l.bankId === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>').join('') + '</select></div>'
+      + (l
+        ? '<div class="frow2"><div><label>یادداشت</label><input type="text" id="ln-note" value="' + esc(l.note || '') + '" placeholder="اختیاری"></div></div>'
+          + '<div id="ln-instedit">' + loanInstEditor(l.installments || []) + '</div>'
+          + '<p class="muted small">با تغییر اصل/تعداد/کارمزد/نرخ/نوع جدول، جدول اقساط دوباره ساخته می‌شود و ' + faDig((l.installments || []).filter(i => i.paid).length) + ' قسط پرداخت‌شدهٔ اول به‌صورت پرداخت‌شده حفظ می‌شود. مبلغ، سررسید و وضعیت هر قسط را می‌توانید مستقیم در جدول اصلاح کنید.</p>'
+        : '<div class="frow2"><div><label>اقساط پرداخت‌شدهٔ از قبل (ماندهٔ وام از قبل)</label><input type="number" id="ln-paidn" min="0" value="0"></div>'
+          + '<div><label>یادداشت</label><input type="text" id="ln-note" placeholder="اختیاری"></div></div>'
+          + '<p class="muted small">این وام قبلاً گرفته‌اید و چند قسطش پرداخت شده؟ تعدادش را وارد کنید تا «ماندهٔ وام» در ترازنامه و گزارش‌ها درست محاسبه شود.</p>')
       + '<div id="ln-preview"></div>'
-      + '<div class="factions"><button type="button" class="btn" data-act="close-modal">انصراف</button><button class="btn primary">ثبت وام</button></div></form>');
+      + '<div class="factions"><button type="button" class="btn" data-act="close-modal">انصراف</button><button class="btn primary">' + (l ? 'ذخیرهٔ تغییرات' : 'ثبت وام') + '</button></div></form>');
     bindMoneyInputs($('#modalBody'));
     $('#frm-loan').addEventListener('change', e => {
       if (e.target.name === 'ln-via') $('#ln-bankrow').style.display = e.target.value === 'bank' ? '' : 'none';
-      if (['ln-principal', 'ln-n', 'ln-fee', 'ln-rate'].includes(e.target.id) || e.target.name === 'ln-mode') loanPreview();
+      const scheduleChanged = ['ln-principal', 'ln-n', 'ln-fee', 'ln-rate'].includes(e.target.id) || e.target.name === 'ln-mode';
+      if (l && scheduleChanged) {
+        const paidCnt = (l.installments || []).filter(i => i.paid).length;
+        const n = Math.max(1, Math.floor(+toEn($('#ln-n').value) || 1));
+        const sch = C.loanSchedule({ principal: parseMoney($('#ln-principal')), n, fee: parseMoney($('#ln-fee')), rate: +toEn($('#ln-rate').value) || 0, mode: document.querySelector('input[name="ln-mode"]:checked').value, start: $('#ln-start').dataset.iso || l.startDate });
+        C.loanApplyPaidCount(sch.installments, Math.min(paidCnt, n));
+        $('#ln-instedit').innerHTML = loanInstEditor(sch.installments);
+        bindMoneyInputs($('#ln-instedit'));
+      }
+      if (scheduleChanged || e.target.id === 'ln-paidn') loanPreview();
     });
     loanPreview();
   }
+  /* جدول ویرایش اقساط داخل مودال — مبلغ/سررسید/وضعیت هر قسط قابل اصلاح است */
+  function loanInstEditor(inst) {
+    return '<label>جدول اقساط — مبلغ، سررسید و وضعیت هر قسط قابل ویرایش است</label>'
+      + tbl(['#', 'سررسید', 'مبلغ (تومان)', 'پرداخت شده'],
+        inst.map((i, ix) => '<tr><td>' + faDig(ix + 1) + '</td>'
+          + '<td><input type="text" class="jdate le-due" data-iso="' + (i.dueDate || '') + '" value="' + jFmt(i.dueDate || '') + '" style="max-width:125px" readonly placeholder="—"></td>'
+          + '<td><input data-money class="le-amt" value="' + fmt(i.amount || 0) + '" style="max-width:135px"></td>'
+          + '<td><input type="checkbox" class="le-paid"' + (i.paid ? ' checked' : '') + '></td></tr>'));
+  }
   function loanPreview() {
     const P = parseMoney($('#ln-principal')), n = Math.max(1, Math.floor(+toEn($('#ln-n').value) || 1));
+    const paidn = Math.max(0, Math.floor(+toEn(($('#ln-paidn') || {}).value || '0') || 0));
     const s = C.loanSchedule({ principal: P, n, fee: parseMoney($('#ln-fee')), rate: +toEn($('#ln-rate').value) || 0, mode: document.querySelector('input[name="ln-mode"]:checked').value, start: today() });
-    $('#ln-preview').innerHTML = '<p class="muted small">پیش‌نمایش: ' + faDig(n) + ' قسط — هر قسط حدود <b>' + money(s.installments[0].amount) + '</b> — جمع کل قابل پرداخت <b>' + money(s.totalPayable) + '</b></p>';
+    const k = Math.min(paidn, n);
+    const rem = Math.max(0, s.totalPayable - C.sum(s.installments.slice(0, k).map(i => i.amount)));
+    $('#ln-preview').innerHTML = '<p class="muted small">پیش‌نمایش: ' + faDig(n) + ' قسط — هر قسط حدود <b>' + money(s.installments[0].amount) + '</b> — جمع کل قابل پرداخت <b>' + money(s.totalPayable) + '</b>'
+      + (k ? ' — ماندهٔ فعلی وام: <b>' + money(rem) + '</b>' : '') + '</p>';
   }
   function submitLoan() {
+    const f = $('#frm-loan');
+    const l0 = f && f.dataset.edit ? (db.loans || []).find(x => x.id === f.dataset.edit) : null;
     const principal = parseMoney($('#ln-principal'));
     if (principal <= 0) return toast('مبلغ اصل را درست وارد کنید', 'err');
     const n = Math.max(1, Math.floor(+toEn($('#ln-n').value) || 1));
-    const sch = C.loanSchedule({ principal, n, fee: parseMoney($('#ln-fee')), rate: +toEn($('#ln-rate').value) || 0, mode: document.querySelector('input[name="ln-mode"]:checked').value, start: $('#ln-start').dataset.iso || today() });
-    db.loans.push({
-      id: uid(), type: document.querySelector('input[name="ln-type"]:checked').value,
-      principal, fee: parseMoney($('#ln-fee')), rate: +toEn($('#ln-rate').value) || 0,
-      startDate: $('#ln-start').dataset.iso || today(), via: document.querySelector('input[name="ln-via"]:checked').value,
-      bankId: document.querySelector('input[name="ln-via"]:checked').value === 'bank' ? ($('#ln-bank') || {}).value || '' : '',
-      party: $('#ln-party').value.trim(), note: '', installments: sch.installments.map(i => ({ no: i.no, dueDate: i.dueDate, amount: i.amount, paid: false }))
-    });
-    save(); closeModal(); renderAll();
-    toast('وام با ' + faDig(n) + ' قسط ثبت شد ✅');
+    const fee = parseMoney($('#ln-fee'));
+    const rate = +toEn($('#ln-rate').value) || 0;
+    const mode = document.querySelector('input[name="ln-mode"]:checked').value;
+    const via = document.querySelector('input[name="ln-via"]:checked').value;
+    const patch = {
+      principal, n, fee, rate, mode,
+      type: document.querySelector('input[name="ln-type"]:checked').value,
+      startDate: $('#ln-start').dataset.iso || today(),
+      party: $('#ln-party').value.trim(),
+      via,
+      bankId: via === 'bank' ? ($('#ln-bank') || {}).value || '' : '',
+      note: (($('#ln-note') || {}).value || '').trim()
+    };
+    if (l0) {
+      /* جدول دستی مودال ویرایش — منبع حقیقت همان جدول است */
+      const rows = document.querySelectorAll('#ln-instedit tbody tr');
+      patch.installments = Array.from(rows).map((tr, ix) => {
+        const due = tr.querySelector('.le-due'), amt = tr.querySelector('.le-amt'), paid = tr.querySelector('.le-paid');
+        return { no: ix + 1, dueDate: due ? (due.dataset.iso || '') : '', amount: amt ? parseMoney(amt) : 0, paid: !!(paid && paid.checked) };
+      });
+      C.loanApplyEdits(l0, patch);
+      save(); closeModal(); renderAll();
+      toast('وام ویرایش شد ✅ — ماندهٔ جدید: ' + money(C.loanRemaining(l0)));
+    } else {
+      const paidn = Math.max(0, Math.floor(+toEn(($('#ln-paidn') || {}).value || '0') || 0));
+      const sch = C.loanSchedule({ principal, n, fee, rate, mode, start: patch.startDate });
+      C.loanApplyPaidCount(sch.installments, paidn);
+      db.loans.push({
+        id: uid(), type: patch.type,
+        principal, fee, rate, mode,
+        startDate: patch.startDate, via, bankId: patch.bankId,
+        party: patch.party, note: patch.note, installments: sch.installments
+      });
+      save(); closeModal(); renderAll();
+      toast('وام با ' + faDig(n) + ' قسط ثبت شد ✅' + (paidn ? ' — ' + faDig(Math.min(paidn, n)) + ' قسط قبلی پرداخت‌شده ثبت شد' : ''));
+    }
   }
   function payInstallment(loanId, no) {
     const l = (db.loans || []).find(x => x.id === loanId); if (!l) return;
@@ -2284,6 +2347,7 @@
       'x-turnover': () => showView('turnover'),
       /* وام */
       'x-loan-new': loanModal,
+      'x-loan-edit': () => loanModal(t.dataset.id),
       'x-loan-pay': () => { const l = (db.loans || []).find(x => x.id === t.dataset.id); const nxt = (l.installments || []).find(i => !i.paid); if (nxt) payInstallment(l.id, nxt.no); },
       'x-inst-pay': () => payInstallment(t.dataset.id, t.dataset.no),
       'x-loan-settle-all': () => settleAll(t.dataset.id),

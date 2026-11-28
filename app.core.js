@@ -623,6 +623,64 @@
     const overdue = open.filter(i => i.dueDate < t);
     return { paidCount: (l.installments || []).length - open.length, n: (l.installments || []).length, remaining: C.loanRemaining(l), overdue: overdue.length, nextDue: open.length ? open[0].dueDate : null, closed: !open.length };
   };
+  /* علامت‌گذاری K قسطِ اول به‌عنوان پرداخت‌شده — برای ثبت «ماندهٔ وام از قبل».
+     اقساط بعد از K باز می‌شوند (paid=false) تا وضعیت همیشه با K سازگار بماند. */
+  C.loanApplyPaidCount = (installments, k) => {
+    const arr = installments || [];
+    const n = Math.max(0, Math.min(Math.floor(+k || 0), arr.length));
+    arr.forEach((i, ix) => {
+      if (ix < n) { if (!i.paid) { i.paid = true; i.paidDate = i.paidDate || i.dueDate || ''; } }
+      else { i.paid = false; delete i.paidDate; delete i.penaltyPaid; }
+    });
+    return arr;
+  };
+  /* ویرایش کامل وام (E-01): اطلاعات + جدول اقساط.
+     - اگر patch.installments داده شود، جدول دستی مودال جایگزین می‌شود و شماره‌گذاری از نو انجام می‌گیرد.
+     - در غیر این صورت اگر پارامترهای جدول (اصل/کارمزد/نرخ/نوع/شروع/تعداد) تغییر کرده باشند،
+       جدول دوباره ساخته می‌شود و تعداد اقساطِ قبلاً پرداخت‌شده به‌ترتیب حفظ می‌گردد.
+     - سایر فیلدها (طرف حساب، یادداشت، وصل وجوه، حساب بانکی) فقط در صورت حضور در patch تغییر می‌کنند. */
+  C.loanApplyEdits = (l, patch) => {
+    patch = patch || {};
+    const inst = l.installments || [];
+    const prevPaid = inst.filter(i => i.paid).length;
+    /* اعداد معتبر پذیرفته می‌شوند؛ مقدار نامعتبر (NaN/منفی/غیرعددی) مقدار قبلی را نگه می‌دارد */
+    const numPos = (v, fb) => { const x = +v; return Number.isFinite(x) && x > 0 ? x : fb; };
+    const num0 = (v, fb) => { const x = +v; return Number.isFinite(x) && x >= 0 ? x : fb; };
+    if (Array.isArray(patch.installments)) {
+      l.installments = patch.installments.map((i, ix) => ({
+        no: ix + 1,
+        dueDate: i.dueDate || '',
+        amount: Math.max(0, Math.round(+i.amount || 0)),
+        paid: !!i.paid,
+        paidDate: i.paid ? (i.paidDate || i.dueDate || '') : null
+      }));
+    } else {
+      const mode = patch.mode || l.mode || 'simple';
+      const principal = numPos('principal' in patch ? patch.principal : l.principal, Math.max(0, +l.principal || 0));
+      const fee = num0('fee' in patch ? patch.fee : l.fee, Math.max(0, +l.fee || 0));
+      const rate = num0('rate' in patch ? patch.rate : l.rate, Math.max(0, +l.rate || 0));
+      const start = ('startDate' in patch && patch.startDate) ? patch.startDate : (l.startDate || C.todayISO());
+      const n = Math.max(1, Math.floor(+(('n' in patch ? patch.n : inst.length) || 1)));
+      const changed = principal !== (+l.principal || 0) || fee !== (+l.fee || 0) || rate !== (+l.rate || 0)
+        || start !== (l.startDate || '') || mode !== (l.mode || 'simple') || n !== inst.length;
+      if (changed) {
+        const sch = C.loanSchedule({ principal, n, fee, rate, mode, start, step: l.step || 1 });
+        C.loanApplyPaidCount(sch.installments, prevPaid);
+        l.installments = sch.installments;
+      }
+    }
+    if ('principal' in patch) l.principal = numPos(patch.principal, l.principal);
+    if ('fee' in patch) l.fee = num0(patch.fee, l.fee);
+    if ('rate' in patch) l.rate = num0(patch.rate, l.rate);
+    if ('mode' in patch) l.mode = patch.mode;
+    if ('type' in patch) l.type = patch.type === 'out' ? 'out' : 'in';
+    if ('startDate' in patch && patch.startDate) l.startDate = patch.startDate;
+    if ('party' in patch) l.party = String(patch.party || '').trim();
+    if ('via' in patch) l.via = patch.via === 'bank' ? 'bank' : 'cash';
+    if ('bankId' in patch) l.bankId = String(patch.bankId || '');
+    if ('note' in patch) l.note = String(patch.note || '');
+    return l;
+  };
 
   /* ---------- بودجه (D-02) ---------- */
   C.budgetUsage = (budgets, expenses, monthKey) => {

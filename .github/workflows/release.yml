@@ -21,7 +21,7 @@ jobs:
       - name: اجرای تست‌های منطق مالی (node --test)
         run: |
           node --version
-          node --test tests/core.test.mjs
+          node --test tests/*.test.mjs
 
       - name: نصب Java 17
         uses: actions/setup-java@v4
