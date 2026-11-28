@@ -2320,6 +2320,7 @@
   window.renderSettings = function () {
     _renderSettings();
     settingsExtraPanels();
+    applySettingsFocus(); /* R-03 — اعمال حالت تمرکز پس از رندر کامل پنل‌ها */
   };
   /* خروجی JSON دستی: زمان آخرین پشتیبان دستی + پشتیبان رویداد مهم */
   const _exportJSON = window.exportJSON;
@@ -2355,8 +2356,8 @@
         { v: 'trash', l: 'سطل زباله', ic: '🗑' },
         { v: 'help', l: 'راهنما', ic: '📖' }]
     });
-    DRAWERS.ops.groups = [NAV_GROUPS[0], NAV_GROUPS[1], SETUP_GROUP]; /* R-02 — گروه عملیات اولیه حفظ شود */
-    DRAWERS.reports.groups = [NAV_GROUPS[2], NAV_GROUPS[NAV_GROUPS.length - 1]];
+    DRAWERS.ops.groups = [SETUP_GROUP, NAV_GROUPS[0], NAV_GROUPS[1]]; /* R-03 — عملیات اولیه در ابتدای منو */
+    DRAWERS.reports.groups = [SETUP_GROUP, NAV_GROUPS[2], NAV_GROUPS[NAV_GROUPS.length - 1]];
     /* دکمهٔ جستجو در نوار بالا (E-04) */
     const tb = document.querySelector('.topbar');
     if (tb && !$('#x-searchbtn')) {

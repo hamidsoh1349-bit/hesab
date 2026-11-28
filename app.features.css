@@ -96,9 +96,13 @@ body.theme-light #drawer .dgrid button.active{background:#e8f1fd;border-color:#0
 /* دموی راهنما همیشه زمینهٔ تیرهٔ خودش را دارد — متن‌ها روشن می‌مانند */
 body.theme-light #x-intro .xi-card h2{color:#e7eefc}
 body.theme-light #x-intro .xi-card p{color:#9fb0cc}
-/* هایلایت لحظه‌ای پنل هدف پس از پرش از منوی «عملیات اولیه» */
-.panel-flash{animation:panelFlash 1.6s ease}
-@keyframes panelFlash{0%,55%{box-shadow:0 0 0 3px rgba(16,185,129,.6),0 0 24px rgba(16,185,129,.25)}100%{box-shadow:none}}
+/* ---------- R-03 — حالت تمرکز «عملیات اولیه»: فقط پنل همان عملیات دیده می‌شود ---------- */
+#view-settings.focus-mode .panel{display:none}
+#view-settings.focus-mode .panel.focus-target{display:block}
+.focusbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(90deg,rgba(16,185,129,.16),rgba(59,130,246,.10));border:1px solid rgba(16,185,129,.4);border-radius:14px;padding:10px 14px;margin:0 0 14px}
+.focusbar b{flex:1;min-width:150px;font-size:13.5px}
+.focusbar .fb-ic{font-size:20px}
+body.theme-light .focusbar{background:#e7f7ef;border-color:#9edcc2;color:#16233b}
 /* چاپ همیشه زمینهٔ روشن */
 @media print{body.theme-light{background:#fff!important}}
 
@@ -106,19 +110,19 @@ body.theme-light #x-intro .xi-card p{color:#9fb0cc}
 .card-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
 
 /* ---------- I-01 دموی راهنمای متحرک — قبل از ورود (اولین اجرا) + پخش دوباره از تنظیمات ---------- */
-#x-intro{position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:16px;
+#x-intro{position:fixed;inset:0;z-index:9997;display:flex;align-items:center;justify-content:center;padding:0;
  background:radial-gradient(600px 420px at 85% -10%,rgba(16,185,129,.16) 0,transparent 60%),
  radial-gradient(520px 380px at 0% 110%,rgba(59,130,246,.2) 0,transparent 60%),
  linear-gradient(160deg,#0a1224 0%,#0e1a38 55%,#0a1630 100%);animation:xiFade .4s ease}
-.xi-card{width:min(420px,100%);max-height:92vh;overflow:auto;background:rgba(13,23,44,.75);border:1px solid rgba(148,163,184,.18);
- border-radius:20px;padding:24px 22px 16px;text-align:center;color:#e7eefc;box-shadow:0 24px 70px rgba(2,8,20,.55);
- animation:xiUp .45s cubic-bezier(.2,.9,.3,1.15)}
-.xi-card h2{margin:14px 0 6px;font-size:19px;color:#e7eefc}
-.xi-card p{margin:0 0 16px;color:#9fb0cc;font-size:13.5px;line-height:1.9}
-.xi-art{height:150px;display:flex;align-items:center;justify-content:center;gap:12px;position:relative}
+.xi-card{width:100%;max-width:none;height:100%;max-height:none;overflow:auto;background:transparent;border:none;
+ border-radius:0;padding:clamp(18px,4vh,40px) clamp(16px,5vw,44px);text-align:center;color:#e7eefc;box-shadow:none;
+ display:flex;flex-direction:column;justify-content:center;animation:xiUp .45s cubic-bezier(.2,.9,.3,1.15)}
+.xi-card h2{margin:18px 0 8px;font-size:clamp(20px,5.5vw,27px);color:#e7eefc}
+.xi-card p{margin:0 auto 18px;max-width:560px;color:#9fb0cc;font-size:clamp(14px,3.8vw,16.5px);line-height:2}
+.xi-art{height:clamp(200px,34vh,320px);display:flex;align-items:center;justify-content:center;gap:12px;position:relative}
 .xi-float{position:absolute;bottom:0;right:12%;font-size:30px;animation:xiFloat 2.6s ease-in-out infinite}
 /* اسلاید فاکتور */
-.xi-paper{width:150px;background:#f4f7fd;border-radius:8px;padding:14px 12px 10px;display:flex;flex-direction:column;gap:8px;
+.xi-paper{width:clamp(150px,42vw,190px);background:#f4f7fd;border-radius:8px;padding:14px 12px 10px;display:flex;flex-direction:column;gap:8px;
  box-shadow:0 12px 30px rgba(2,8,20,.45)}
 .xi-ln{display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,#c3cfe4,#93a5c4);opacity:.85;width:100%;
  animation:xiLnIn .5s ease both;animation-delay:calc(var(--i,0)*.18s)}
@@ -157,7 +161,7 @@ body.theme-light #x-intro .xi-card p{color:#9fb0cc}
 .xi-dots{display:flex;justify-content:center;gap:7px;margin-bottom:14px}
 .xi-dot{width:9px;height:9px;border-radius:50%;border:0;background:rgba(148,163,184,.35);cursor:pointer;padding:0}
 .xi-dot.on{background:#10b981;transform:scale(1.25)}
-.xi-actions{display:flex;justify-content:space-between;gap:10px}
+.xi-actions{display:flex;justify-content:space-between;gap:10px;max-width:520px;margin:0 auto;width:100%}
 .xi-actions .btn{flex:1}
 .xi-actions .btn.primary{background:#10b981;border-color:#10b981}
 @keyframes xiFade{from{opacity:0}to{opacity:1}}

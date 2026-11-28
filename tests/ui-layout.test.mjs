@@ -59,18 +59,34 @@ test('R-01/I-01: سوییچ واحد پول و دموی راهنما در سور
   assert.ok(!/(مبلغ|قیمت|کارمزد|سقف|مانده)[^\n<]{0,12}\(تومان\)/.test(index), 'برچسب ثابت (تومان) در نسخهٔ inline نمانده باشد');
 });
 
-test('R-02/I-01: منوی «عملیات اولیه»، پرش به پنل و خوانایی تم روشن', () => {
-  /* گروه منو با ۵ آیتم به ترتیب درخواست کاربر + پرش به پنل هدف */
-  for (const marker of ['عملیات اولیه', "a:'frm-settings'", "a:'panel-cats'", "a:'panel-currency'", "a:'panel-fiscal'", "v:'help',l:'راهنما و پرسش‌های متداول'", 'SETUP_GROUP', 'data-anchor', 'function jumpToPanel']) {
-    assert.ok(index.includes(marker), 'shell/inline index: ' + marker);
+test('R-03/I-01: «عملیات اولیه» ابتدای همهٔ منوها + حالت تمرکز + دموی تمام‌صفحه', () => {
+  /* سایدبار (نوار کناری ☰): گروه درست بعد از «خانه» — ابتدای منو */
+  assert.ok(index.includes('<div class="navgroup">عملیات اولیه</div>'), 'گروه عملیات اولیه در سایدبار');
+  assert.ok(index.includes('data-act="navsub" data-view="settings" data-anchor="frm-settings"'), 'دکمهٔ مشخصات فروشگاه در سایدبار');
+  assert.ok(index.indexOf('navgroup">عملیات اولیه') < index.indexOf('navgroup">عملیات کالایی'), 'ابتدای منوی سایدبار');
+  /* کشوها: گروه اول در عملیات/گزارش‌ها/پشتیبانی */
+  assert.ok(index.includes('groups:[SETUP_GROUP,NAV_GROUPS[0],NAV_GROUPS[1]]'), 'کشوی عملیات — گروه اول');
+  assert.ok(feats.includes('DRAWERS.ops.groups = [SETUP_GROUP, NAV_GROUPS[0], NAV_GROUPS[1]]'), 'بازنویسی کشوی عملیات در features');
+  assert.ok(feats.includes('DRAWERS.reports.groups = [SETUP_GROUP, NAV_GROUPS[2]'), 'کشوی گزارش‌ها — گروه اول');
+  assert.ok(index.includes('else h=sec(SETUP_GROUP)'), 'کشوی پشتیبانی — گروه اول');
+  /* حالت تمرکز: هر عملیات فقط پنل خودش + نوار بازگشت */
+  for (const marker of ['let settingsFocus=null', 'function applySettingsFocus', 'focus-mode', 'focusbar', 'id="focus-exit"', "settingsFocus=t.dataset.anchor||null", "if(v!=='settings')settingsFocus=null"]) {
+    assert.ok(index.includes(marker), 'shell/inline: ' + marker);
   }
+  assert.ok(feats.includes('applySettingsFocus();'), 'اعمال حالت تمرکز در wrapper تنظیمات');
+  assert.ok(css.includes('#view-settings.focus-mode .panel{display:none}'), 'CSS حالت تمرکز');
+  assert.ok(css.includes('body.theme-light .focusbar'), 'CSS حالت تمرکز در تم روشن');
+  assert.ok(!css.includes('panelFlash') && !index.includes('function jumpToPanel'), 'کد قدیمی پرش حذف شده');
+  /* دموی راهنمای تمام‌صفحه */
+  assert.ok(css.includes('justify-content:center;padding:0;'), 'پس‌زمینهٔ تمام‌صفحهٔ دمو');
+  assert.ok(css.includes('.xi-card{width:100%;max-width:none;height:100%'), 'کارت دمو تمام‌صفحه');
   /* شناسهٔ پنل‌های هدف + پرچم مستقل دموی اولین اجرا */
   for (const marker of ['id="panel-currency"', 'id="panel-cats"', 'id="panel-fiscal"', 'hesabdar_intro_done']) {
     assert.ok(feats.includes(marker), 'features: ' + marker);
     assert.ok(index.includes(marker), 'inline index: ' + marker + ' — build_inline را اجرا کنید');
   }
-  /* خوانایی کاشی‌ها و دکمه‌های کشو در تم روشن + هایلایت پنل */
-  for (const marker of ['body.theme-light .card .t', 'body.theme-light #drawer .dgrid button', '.panel-flash']) {
+  /* خوانایی کاشی‌ها و دکمه‌های کشو در تم روشن (R-02) حفظ شود */
+  for (const marker of ['body.theme-light .card .t', 'body.theme-light #drawer .dgrid button']) {
     assert.ok(css.includes(marker), 'css: ' + marker);
   }
 });
