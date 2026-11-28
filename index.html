@@ -1974,6 +1974,7 @@ body.theme-light .focusbar{background:#e7f7ef;border-color:#9edcc2;color:#16233b
     <div class="navgroup">گزارش‌ها و دفاتر</div>
     <button data-act="nav" data-view="parties"><span class="ic">🤝</span> طرف حساب‌ها</button>
     <button data-act="nav" data-view="reports"><span class="ic">📈</span> گزارش‌ها</button>
+    <button data-act="nav" data-view="bankledger"><span class="ic">🏦</span> دفتر معین بانک</button>
     <div class="navgroup">تحلیل</div>
     <button data-act="nav" data-view="stats"><span class="ic">📊</span> آمار</button>
     <button data-act="nav" data-view="settings"><span class="ic">⚙️</span> تنظیمات</button>
@@ -2005,6 +2006,7 @@ body.theme-light .focusbar{background:#e7f7ef;border-color:#9edcc2;color:#16233b
   <section id="view-ledger" class="view hidden"></section>
   <section id="view-invoice" class="view hidden"></section>
   <section id="view-reports" class="view hidden"></section>
+  <section id="view-bankledger" class="view hidden"></section>
   <section id="view-settings" class="view hidden"></section>
  </main>
 </div>
@@ -2124,7 +2126,7 @@ function jdateInput(id,iso,label){
 
 /* ---------- پایگاه دادهٔ محلی ---------- */
 const DB_KEY='hesabdar_shop_v1';
-const APP_VER='1.8.0';
+const APP_VER='1.9.0';
 /* ---------- بررسی و به‌روزرسانی برنامه از مخزن (GitHub Releases) ---------- */
 const GH_REPO='hamidsoh1349-bit/hesab-releases';
 function cmpVer(a,b){
@@ -2587,7 +2589,7 @@ function updateNavActive(){
 }
 function renderAll(){
  reconcile();save();
-  ({dashboard:renderDashboard,stats:renderStats,retsales:()=>renderReturns('sale'),retpurchases:()=>renderReturns('purchase'),sales:renderSales,purchases:renderPurchases,expenses:renderExpenses,products:renderProducts,parties:renderParties,finance:renderFinance,cheques:renderCheques,banks:renderBanks,ledger:renderLedger,invoice:renderInvoice,reports:renderReports,settings:renderSettings})[view]();
+  ({dashboard:renderDashboard,stats:renderStats,retsales:()=>renderReturns('sale'),retpurchases:()=>renderReturns('purchase'),sales:renderSales,purchases:renderPurchases,expenses:renderExpenses,products:renderProducts,parties:renderParties,finance:renderFinance,cheques:renderCheques,banks:renderBanks,ledger:renderLedger,invoice:renderInvoice,reports:renderReports,settings:renderSettings,bankledger:renderBankLedger})[view]();
 }
 function showView(v,opts){
  if(!(opts&&opts.fromBack)&&v!==view&&view)viewStack.push(view);
@@ -2605,9 +2607,12 @@ function showView(v,opts){
 /* پشتهٔ ناوبری برای کلید برگشت */
 const viewStack=[];
 let backToDrawer=null;
-function updateBackBtn(){const b=$('#btn-back');if(b){b.classList.toggle('hidden',view==='dashboard');b.textContent='→ '+(backToDrawer==='reports'?'منوی گزارش':backToDrawer==='ops'?'منوی عملیات':backToDrawer==='backup'?'پشتیبانی':'برگشت')}}
+/* E-05 — نماهای گزارش: کلید «بازگشت» همیشه منوی گزارش‌ها را باز می‌کند */
+const REPORT_VIEWS=['parties','reports','ledger','bankledger','journal','balsheet','pl','banksms','turnover','tags'];
+function updateBackBtn(){const b=$('#btn-back');if(b){b.classList.toggle('hidden',view==='dashboard');const rep=backToDrawer==='reports'||REPORT_VIEWS.includes(view);b.textContent='→ '+(rep?'منوی گزارش':backToDrawer==='ops'?'منوی عملیات':backToDrawer==='backup'?'پشتیبانی':'برگشت')}}
 function appGoBack(){
  if(backToDrawer){const k=backToDrawer;backToDrawer=null;openDrawer(k);return}
+ if(REPORT_VIEWS.includes(view)){openDrawer('reports');return}
  if(viewStack.length)showView(viewStack.pop(),{fromBack:true});
  else if(view!=='dashboard')showView('dashboard',{fromBack:true});
  else if(window.HesabAndroid&&window.HesabAndroid.exitApp)window.HesabAndroid.exitApp();
@@ -3102,6 +3107,86 @@ function printLedger(silent){
   +'<div class="psum"><span>جمع بدهکار: '+fmt(tDebit)+' '+UNIT()+'</span><span>جمع بستانکار: '+fmt(tCredit)+' '+UNIT()+'</span><span><b>مانده حساب: '+fmt(Math.abs(bal))+' '+UNIT()+' — '+dirTxt+'</b></span></div>'
   +'<div class="psign"><span>مهر و امضای فروشگاه</span><span>امضای طرف حساب</span></div>';
  if(!silent)appPrint('ریز-معین-'+(ledgerName||''));
+}
+/* ---------- دفتر معین حساب بانکی (E-04) + چاپ ---------- */
+let bankLedgerId=null,bankLedgerFrom='',bankLedgerTo='';
+const bankLedgerName=id=>{const b=db.banks.find(x=>x.id===id);return b?b.name:'—'};
+function bankLedgerRows(){
+ const one=bankLedgerId&&bankLedgerId!=='all';
+ const rows=[{date:'',kind:'opening',label:'مانده اول دوره',debit:0,credit:0}];
+ rows[0].debit=one?(db.banks.find(x=>x.id===bankLedgerId)||{}).opening||0:sum(db.banks.map(b=>+b.opening||0));
+ (db.bankTx||[]).slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).forEach(t=>{
+  const isIn=t.kind==='in'||t.kind==='interest'||t.kind==='from-cash';
+  const note=t.note?' — '+t.note:'';
+  if(one){
+   if(t.bankId!==bankLedgerId&&t.toBankId!==bankLedgerId)return;
+   if(t.kind==='transfer'){
+    if(t.bankId===bankLedgerId)rows.push({date:t.date,kind:'transfer',label:'انتقال به '+bankLedgerName(t.toBankId)+note,debit:0,credit:t.amount});
+    else rows.push({date:t.date,kind:'transfer',label:'انتقال از '+bankLedgerName(t.bankId)+note,debit:t.amount,credit:0});
+    return;
+   }
+   rows.push({date:t.date,kind:t.kind,label:note,debit:isIn?t.amount:0,credit:isIn?0:t.amount});
+  }else{
+   if(t.kind==='transfer'){rows.push({date:t.date,kind:'transfer',label:'انتقال داخلی '+bankLedgerName(t.bankId)+' → '+bankLedgerName(t.toBankId)+note,debit:t.amount,credit:t.amount});return}
+   rows.push({date:t.date,kind:t.kind,label:bankLedgerName(t.bankId)+note,debit:isIn?t.amount:0,credit:isIn?0:t.amount});
+  }
+ });
+ return rows.filter(r=>!r.date||((!bankLedgerFrom||r.date>=bankLedgerFrom)&&(!bankLedgerTo||r.date<=bankLedgerTo)));
+}
+function renderBankLedger(){
+ const el=$('#view-bankledger');
+ if(!db.banks.length){el.innerHTML='<div class="viewhead"><h2>دفتر معین بانک</h2></div>'+empty('اول از بخش «بانک‌ها» یک حساب بانکی بسازید؛ سپس دفتر معین همان حساب اینجا دیده و چاپ می‌شود.');return}
+ if(!bankLedgerId||(bankLedgerId!=='all'&&!db.banks.some(b=>b.id===bankLedgerId)))bankLedgerId=(bankFilter&&bankFilter!=='all')?bankFilter:db.banks[0].id;
+ const rows=bankLedgerRows();
+ let run=0;
+ const tDebit=sum(rows.map(r=>r.debit)),tCredit=sum(rows.map(r=>r.credit));
+ const balNow=bankLedgerId==='all'?banksTotal():bankBalance(bankLedgerId);
+ const title=bankLedgerId==='all'?'همهٔ حساب‌های بانکی':bankLedgerName(bankLedgerId);
+ const body=rows.map((r,i)=>{
+  run+=r.debit-r.credit;
+  return '<tr><td class="nowrap">'+fmt(i+1)+'</td><td class="nowrap">'+(r.kind==='opening'?'اول دوره':faDate(r.date))+'</td>'
+  +'<td><span class="badge '+(r.kind==='opening'?'gray':(BTX_BADGE[r.kind]||'gray'))+'">'+(r.kind==='opening'?'افتتاحیه':(BTX_LABEL[r.kind]||r.kind))+'</span> '+(esc(r.label)||'—')+'</td>'
+  +'<td class="nowrap">'+(r.debit?fmt(r.debit):'—')+'</td><td class="nowrap">'+(r.credit?fmt(r.credit):'—')+'</td>'
+  +'<td class="nowrap">'+fmt(Math.abs(run))+' <span class="badge '+(run>=0?'green':'red')+'">'+(run>=0?'موجود':'منفی')+'</span></td></tr>';
+ }).join('');
+ el.innerHTML='<div class="viewhead"><h2>دفتر معین بانک — '+esc(title)+'</h2><div class="hactions">'
+  +'<button class="btn" data-act="nav" data-view="banks">→ برگشت به بانک‌ها</button>'+paperSel()
+  +'<button class="btn primary" data-act="print-bankledger">🖨 چاپ (با پیش‌نمایش)</button><button class="btn" data-act="pdf-bankledger">⬇ PDF دفتر معین</button><button class="btn" data-act="jpg-bankledger">🖼 JPG + اشتراک</button></div></div>'
+  +'<div class="muted small" style="margin:-6px 0 12px">فروشگاه: <b>'+esc(db.settings.shopName)+'</b> — تهیه‌شده در '+faDate(today())+'</div>'
+  +'<div class="ledgerhead"><select id="bankLedgerSel"><option value="all">همهٔ حساب‌ها</option>'+db.banks.map(b=>'<option value="'+b.id+'"'+(bankLedgerId===b.id?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select></div>'
+  +'<div class="panel"><h3>بازهٔ تاریخ</h3><div class="frow2">'+jdateInput('blg-from',bankLedgerFrom,'از تاریخ')+jdateInput('blg-to',bankLedgerTo,'تا تاریخ')+'</div>'
+  +'<div style="margin-top:10px;display:flex;gap:8px"><button class="btn sm" data-act="blg-all">همهٔ دوره</button><button class="btn sm" data-act="blg-30">۳۰ روز اخیر</button></div></div>'
+  +'<div class="table-wrap"><table class="tbl"><thead><tr><th>ردیف</th><th>تاریخ</th><th>شرح گردش</th><th>واریز ('+UNIT()+')</th><th>برداشت ('+UNIT()+')</th><th>مانده</th></tr></thead><tbody>'
+  +(rows.length?body:'<tr><td colspan="6">'+empty('در این بازه گردشی ثبت نشده است')+'</td></tr>')+'</tbody></table></div>'
+  +'<div class="sumline">مانده در پایان این بازه: <b>'+money(run)+'</b> — (جمع واریز '+fmt(tDebit)+' | جمع برداشت '+fmt(tCredit)+')</div>'
+  +'<div class="cards" style="margin-top:14px">'
+  +card('جمع واریز',tom(tDebit),'واریز، سود و بهره، انتقال از صندوق/حساب دیگر','⬇️')
+  +card('جمع برداشت',tom(tCredit),'برداشت، کارمزد، انتقال به صندوق/حساب دیگر','⬆️')
+  +card('مانده فعلی حساب',tom(balNow),'مانده اول دوره + واریز − برداشت','🏦')
+  +'</div>';
+}
+function printBankLedger(silent){
+ if(!db.banks.length)return;
+ const rows=bankLedgerRows();
+ let run=0;
+ const tDebit=sum(rows.map(r=>r.debit)),tCredit=sum(rows.map(r=>r.credit));
+ const title=bankLedgerId==='all'?'همهٔ حساب‌های بانکی':bankLedgerName(bankLedgerId);
+ const tr=rows.map((r,i)=>{
+  run+=r.debit-r.credit;
+  const desc=r.kind==='opening'?'افتتاحیه — مانده اول دوره':(BTX_LABEL[r.kind]||r.kind)+(r.label?' — '+r.label:'');
+  return '<tr><td class="num">'+fmt(i+1)+'</td><td class="num">'+(r.kind==='opening'?'اول دوره':faDate(r.date))+'</td><td>'+esc(desc)+'</td>'
+  +'<td class="num">'+(r.debit?fmt(r.debit):'—')+'</td><td class="num">'+(r.credit?fmt(r.credit):'—')+'</td>'
+  +'<td class="num">'+fmt(Math.abs(run))+' '+(run>=0?'موجود':'منفی')+'</td></tr>';
+ }).join('');
+ $('#printArea').innerHTML=
+  '<div class="phead"><div><b>'+esc(db.settings.shopName)+'</b><br><small>دفتر معین حساب بانکی: '+esc(title)+'</small></div>'
+  +'<div style="text-align:left"><small>بازه: از '+(bankLedgerFrom?faDate(bankLedgerFrom):'ابتدای دوره')+' تا '+(bankLedgerTo?faDate(bankLedgerTo):'امروز')+'<br>تاریخ چاپ: '+faDate(today())+'</small></div></div>'
+  +'<table class="ptbl"><thead><tr><th style="width:34px">ردیف</th><th style="width:110px">تاریخ</th><th>شرح گردش</th><th style="width:110px">واریز</th><th style="width:110px">برداشت</th><th style="width:130px">مانده</th></tr></thead><tbody>'
+  +(rows.length?tr:'<tr><td colspan="6" style="text-align:center;padding:18px">در این بازه گردشی ثبت نشده است</td></tr>')
+  +'</tbody></table>'
+  +'<div class="psum"><span>جمع واریز: '+fmt(tDebit)+' '+UNIT()+'</span><span>جمع برداشت: '+fmt(tCredit)+' '+UNIT()+'</span><span><b>مانده: '+fmt(Math.abs(run))+' '+UNIT()+' — '+(run>=0?'موجود':'منفی (بدهکار به بانک)')+'</b></span></div>'
+  +'<div class="psign"><span>مهر و امضای فروشگاه</span><span>تأیید حسابدار</span></div>';
+ if(!silent)appPrint('دفتر-معین-بانک');
 }
 /* ---------- فاکتور فروش و خرید (صفحه جداگانه + چاپ) ---------- */
 function invoiceData(type,id){
@@ -4250,7 +4335,7 @@ function renderBanks(){
   +'<button class="btn" data-act="open-bank">＋ حساب جدید</button></div></div>'
 
   /* نام حساب‌ها در ابتدای صفحه */
-  +(db.banks.length?'<div class="panel"><h3>حساب‌های من</h3><div class="list">'+db.banks.map(b=>'<div class="tx"><span>🏦 <b>'+esc(b.name)+'</b> — موجودی: <b class="'+(bankBalance(b.id)>=0?'plus':'minus')+'">'+tom(bankBalance(b.id))+'</b></span><span class="nowrap"><button class="btn sm" data-act="open-bank" data-id="'+b.id+'">ویرایش</button><button class="btn sm" data-act="del-bank" data-id="'+b.id+'">حذف</button></span></div>').join('')+'</div></div>':empty('هنوز حساب بانکی نساخته‌اید؛ با «＋ حساب جدید» شروع کنید'))
+  +(db.banks.length?'<div class="panel"><h3>حساب‌های من</h3><div class="list">'+db.banks.map(b=>'<div class="tx"><span>🏦 <b>'+esc(b.name)+'</b> — موجودی: <b class="'+(bankBalance(b.id)>=0?'plus':'minus')+'">'+tom(bankBalance(b.id))+'</b></span><span class="nowrap"><button class="btn sm" data-act="bank-ledger-open" data-id="'+b.id+'">📖 دفتر معین</button><button class="btn sm" data-act="open-bank" data-id="'+b.id+'">ویرایش</button><button class="btn sm" data-act="del-bank" data-id="'+b.id+'">حذف</button></span></div>').join('')+'</div></div>':empty('هنوز حساب بانکی نساخته‌اید؛ با «＋ حساب جدید» شروع کنید'))
 
   /* فقط دو گزینه؛ علت عملیات با «بابت» در فرم انتخاب می‌شود */
   +'<div class="regpanel">'
@@ -4279,12 +4364,12 @@ function bankModal(id){
  const b=id?db.banks.find(x=>x.id===id):null;
  const hasTx=b&&(db.bankTx||[]).some(t=>t.bankId===b.id||t.toBankId===b.id);
  openModal('<h3 class="mtitle">'+(b?'ویرایش حساب بانکی':'حساب بانکی جدید')+'</h3>'
- +(hasTx?'<p class="muted small">این حساب گردش دارد؛ فقط نام قابل ویرایش است.</p>':'')
+ +(hasTx?'<p class="muted small">این حساب گردش دارد؛ نام و «موجودی اول دوره» همچنان قابل ویرایش است.</p>':'')
  +'<form id="frm-bank"><label>نام حساب (مثلاً بانک ملی — جاری ۱۲۳۴)</label><input id="bk-name" value="'+(b?esc(b.name):'')+'" placeholder="بانک — نوع حساب و شماره">'
- +((!b||!hasTx)?'<label>موجودی اول دوره ('+UNIT()+')</label><input id="bk-open" data-money value="'+(b&&b.opening?(+b.opening).toLocaleString('en-US'):'0')+'">':'')
+ +'<label>موجودی اول دوره ('+UNIT()+')</label><input id="bk-open" data-money value="'+(b&&b.opening?(+b.opening).toLocaleString('en-US'):'0')+'">'
  +'<div class="factions"><button type="button" class="btn" data-act="close-modal">انصراف</button><button class="btn primary">ذخیرهٔ حساب</button></div></form>');
  $('#modalBody').dataset.editId=b?b.id:'';
- if(!b||!hasTx)bindMoneyInputs($('#modalBody'));
+ bindMoneyInputs($('#modalBody'));
 }
 function bankTxModal(kind,editId){
  if(!db.banks.length)return toast('اول یک حساب بانکی بسازید','err');
@@ -4323,9 +4408,9 @@ function submitBank(){
  const editId=$('#modalBody').dataset.editId;
  if(editId){
   const b=db.banks.find(x=>x.id===editId);
-  const noTx=!(db.bankTx||[]).some(t=>t.bankId===b.id||t.toBankId===b.id);
   b.name=name;
-  if(noTx&&$('#bk-open'))b.opening=parseMoney($('#bk-open'));
+  /* E-03 — «موجودی اول دوره» حتی پس از واریز/برداشت/انتقال یا تراکنش پیامکی قابل ویرایش می‌ماند */
+  if($('#bk-open'))b.opening=parseMoney($('#bk-open'));
  }else db.banks.push({id:uid(),name:name,opening:$('#bk-open')?parseMoney($('#bk-open')):0});
  save();closeModal();renderAll();toast('حساب بانکی ذخیره شد ✅');
 }
@@ -4466,6 +4551,12 @@ document.addEventListener('click',e=>{
   'jpg-ledger':()=>{printLedger(1);imgExport('ریز-معین')},
   'lg-all':()=>{ledgerFrom='';ledgerTo='';renderLedger()},
   'lg-30':()=>{ledgerFrom=dayISO(30);ledgerTo='';renderLedger()},
+  'bank-ledger-open':()=>{bankLedgerId=t.dataset.id;bankLedgerFrom='';bankLedgerTo='';showView('bankledger')},
+  'print-bankledger':()=>printBankLedger(),
+  'pdf-bankledger':()=>{printBankLedger(1);pdfExport('دفتر-معین-بانک')},
+  'jpg-bankledger':()=>{printBankLedger(1);imgExport('دفتر-معین-بانک')},
+  'blg-all':()=>{bankLedgerFrom='';bankLedgerTo='';renderBankLedger()},
+  'blg-30':()=>{bankLedgerFrom=dayISO(30);bankLedgerTo='';renderBankLedger()},
   'cart-add':()=>cartAdd(),
   'cart-add-buy':()=>cartAddBuy(),
   'cart-del':()=>{cart.splice(+t.dataset.i,1);renderCart()},
@@ -4529,6 +4620,8 @@ document.addEventListener('change',e=>{
  else if(el.name==='pm-method'&&$('#pm-cheqfields')){$('#pm-cheqfields').style.display=el.value==='cheque'?'':'none'}
  else if(el.id==='finFilter'){finFilter=el.value;renderReports()}
  else if(el.id==='lg-from'||el.id==='lg-to'){ledgerFrom=$('#lg-from').dataset.iso||'';ledgerTo=$('#lg-to').dataset.iso||'';renderLedger()}
+ else if(el.id==='blg-from'||el.id==='blg-to'){bankLedgerFrom=$('#blg-from').dataset.iso||'';bankLedgerTo=$('#blg-to').dataset.iso||'';renderBankLedger()}
+ else if(el.id==='bankLedgerSel'){bankLedgerId=el.value;renderBankLedger()}
 });
 document.addEventListener('input',e=>{
  const id=e.target.id||'';
@@ -6690,7 +6783,7 @@ showView('dashboard');
   function navPrefsHtml() {
     const hidden = db.settings.navHidden || [];
     const views = [...new Set($$('#sidebar [data-view]').map(b => b.dataset.view))];
-    const label = { dashboard: 'خانه', sales: 'ثبت فروش', purchases: 'ثبت خرید', retsales: 'برگشت فروش', retpurchases: 'برگشت خرید', expenses: 'هزینه', products: 'کالاها', parties: 'طرف حساب‌ها', finance: 'دریافت و پرداخت', banks: 'بانک‌ها', cheques: 'چک‌ها', settings: 'تنظیمات', stats: 'آمار' };
+    const label = { dashboard: 'خانه', sales: 'ثبت فروش', purchases: 'ثبت خرید', retsales: 'برگشت فروش', retpurchases: 'برگشت خرید', expenses: 'هزینه', products: 'کالاها', parties: 'طرف حساب‌ها', finance: 'دریافت و پرداخت', banks: 'بانک‌ها', bankledger: 'دفتر معین بانک', cheques: 'چک‌ها', settings: 'تنظیمات', stats: 'آمار' };
     return '<div class="chips">' + views.map(v => '<label class="chip"><input type="checkbox" data-navview="' + v + '"' + (hidden.includes(v) ? '' : ' checked') + '> ' + esc(label[v] || v) + '</label>').join(' ') + '</div>'
       + '<button class="btn sm" data-act="x-nav-reset">بازنشانی پیش‌فرض</button>';
   }
@@ -6938,7 +7031,8 @@ showView('dashboard');
       { v: 'pl', l: 'سود و زیان', ic: '💹' },
       { v: 'banksms', l: 'پیامک بانکی', ic: '📨' },
       { v: 'turnover', l: 'گردش کالا', ic: '🔄' },
-      { v: 'tags', l: 'گزارش برچسب‌ها', ic: '🏷' });
+      { v: 'tags', l: 'گزارش برچسب‌ها', ic: '🏷' },
+      { v: 'bankledger', l: 'دفتر معین بانک', ic: '🏦' });
     /* عملیات مالی: اقساط و بودجه */
     NAV_GROUPS[1].items.push({ v: 'loans', l: 'اقساط و وام‌ها', ic: '💳' });
     NAV_GROUPS[0].items.push({ v: 'orders', l: 'سفارش‌ها', ic: '📋' });

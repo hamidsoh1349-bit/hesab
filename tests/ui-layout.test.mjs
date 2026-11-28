@@ -90,3 +90,26 @@ test('R-03/I-01: «عملیات اولیه» ابتدای همهٔ منوها + 
     assert.ok(css.includes(marker), 'css: ' + marker);
   }
 });
+
+test('E-03/E-04/E-05: ویرایش مانده اول بانک + دفتر معین بانک + بازگشت به منوی گزارش', () => {
+  /* E-03 — «موجودی اول دوره» حتی پس از گردش (واریز/برداشت/انتقال/پیامک) قابل ویرایش بماند */
+  assert.ok(index.includes('همچنان قابل ویرایش است'), 'راهنمای ویرایش در مودال حساب');
+  assert.ok(index.includes("if($('#bk-open'))b.opening=parseMoney($('#bk-open'));"), 'ذخیرهٔ مانده اول در ویرایش');
+  assert.ok(index.includes("+'<label>موجودی اول دوره ('+UNIT()+')</label><input id=\"bk-open\""), 'فیلد همیشه در فرم است');
+  assert.ok(!index.includes('فقط نام قابل ویرایش است'), 'متن قدیمی حذف شده');
+  /* E-04 — دفتر معین حساب بانکی: نما، رندر، چاپ و دسترسی */
+  for (const marker of ['id="view-bankledger"', 'bankledger:renderBankLedger', 'function bankLedgerRows',
+    'function renderBankLedger', 'function printBankLedger', "'bank-ledger-open'", "'print-bankledger'",
+    "'pdf-bankledger'", "'jpg-bankledger'", 'data-view="bankledger"', "'blg-all'", "'blg-30'",
+    "else if(el.id==='bankLedgerSel'){bankLedgerId=el.value;renderBankLedger()}"]) {
+    assert.ok(index.includes(marker), 'shell/inline: ' + marker);
+  }
+  assert.ok(feats.includes("{ v: 'bankledger', l: 'دفتر معین بانک', ic: '🏦' }"), 'آیتم کشوی گزارش‌ها (نویگیشن بار)');
+  assert.ok(index.includes("{ v: 'bankledger', l: 'دفتر معین بانک', ic: '🏦' }"), 'inline index — build_inline را اجرا کنید');
+  assert.ok(feats.includes("bankledger: 'دفتر معین بانک'"), 'برچسب چیدمان منو');
+  /* E-05 — بازگشت در نماهای گزارش همیشه منوی گزارش‌ها را باز می‌کند */
+  for (const marker of ['const REPORT_VIEWS=', "if(REPORT_VIEWS.includes(view)){openDrawer('reports');return}",
+    "const rep=backToDrawer==='reports'||REPORT_VIEWS.includes(view)"]) {
+    assert.ok(index.includes(marker), 'shell/inline: ' + marker);
+  }
+});

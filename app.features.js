@@ -2096,7 +2096,7 @@
   function navPrefsHtml() {
     const hidden = db.settings.navHidden || [];
     const views = [...new Set($$('#sidebar [data-view]').map(b => b.dataset.view))];
-    const label = { dashboard: 'خانه', sales: 'ثبت فروش', purchases: 'ثبت خرید', retsales: 'برگشت فروش', retpurchases: 'برگشت خرید', expenses: 'هزینه', products: 'کالاها', parties: 'طرف حساب‌ها', finance: 'دریافت و پرداخت', banks: 'بانک‌ها', cheques: 'چک‌ها', settings: 'تنظیمات', stats: 'آمار' };
+    const label = { dashboard: 'خانه', sales: 'ثبت فروش', purchases: 'ثبت خرید', retsales: 'برگشت فروش', retpurchases: 'برگشت خرید', expenses: 'هزینه', products: 'کالاها', parties: 'طرف حساب‌ها', finance: 'دریافت و پرداخت', banks: 'بانک‌ها', bankledger: 'دفتر معین بانک', cheques: 'چک‌ها', settings: 'تنظیمات', stats: 'آمار' };
     return '<div class="chips">' + views.map(v => '<label class="chip"><input type="checkbox" data-navview="' + v + '"' + (hidden.includes(v) ? '' : ' checked') + '> ' + esc(label[v] || v) + '</label>').join(' ') + '</div>'
       + '<button class="btn sm" data-act="x-nav-reset">بازنشانی پیش‌فرض</button>';
   }
@@ -2344,7 +2344,8 @@
       { v: 'pl', l: 'سود و زیان', ic: '💹' },
       { v: 'banksms', l: 'پیامک بانکی', ic: '📨' },
       { v: 'turnover', l: 'گردش کالا', ic: '🔄' },
-      { v: 'tags', l: 'گزارش برچسب‌ها', ic: '🏷' });
+      { v: 'tags', l: 'گزارش برچسب‌ها', ic: '🏷' },
+      { v: 'bankledger', l: 'دفتر معین بانک', ic: '🏦' });
     /* عملیات مالی: اقساط و بودجه */
     NAV_GROUPS[1].items.push({ v: 'loans', l: 'اقساط و وام‌ها', ic: '💳' });
     NAV_GROUPS[0].items.push({ v: 'orders', l: 'سفارش‌ها', ic: '📋' });
