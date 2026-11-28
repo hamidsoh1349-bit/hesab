@@ -523,14 +523,16 @@
     }));
     const inCheques = sum((dbLike.cheques || []).filter(c => c.dir === 'in' && c.status === 'open' && le(c.date)).map(c => +c.amount || 0));
     const assets = { cash, banks, inventory, inCheques, total: cash + banks + inventory + inCheques };
-    let partyDebt = 0;
-    C.allParties(dbLike).forEach(n => { const b = C.partyBalanceAsOf(dbLike, n, asOf); if (b < 0) partyDebt += -b; });
+    /* F-01 — طلب از طرف‌حساب‌ها هم دارایی است؛ ماندهٔ وام‌ها به تاریخِ ترازنامه */
+    let partyDebt = 0, receivables = 0;
+    C.allParties(dbLike).forEach(n => { const b = C.partyBalanceAsOf(dbLike, n, asOf); if (b < 0) partyDebt += -b; else receivables += b; });
     const outCheques = sum((dbLike.cheques || []).filter(c => c.dir === 'out' && c.status === 'open' && le(c.date)).map(c => +c.amount || 0));
-    const loansOwed = sum((dbLike.loans || []).filter(l => l.type === 'in' && le(l.startDate)).map(l => C.loanRemaining(l)));
-    const loansGiven = sum((dbLike.loans || []).filter(l => l.type === 'out' && le(l.startDate)).map(l => C.loanRemaining(l)));
+    const loansOwed = sum((dbLike.loans || []).filter(l => l.type === 'in' && le(l.startDate)).map(l => C.loanRemainingAsOf(l, asOf)));
+    const loansGiven = sum((dbLike.loans || []).filter(l => l.type === 'out' && le(l.startDate)).map(l => C.loanRemainingAsOf(l, asOf)));
     const liabilities = { partyDebt, outCheques, loans: loansOwed, total: partyDebt + outCheques + loansOwed };
+    assets.receivables = receivables;
     assets.loansGiven = loansGiven;
-    assets.total += loansGiven;
+    assets.total += loansGiven + receivables;
     const equity = assets.total - liabilities.total;
     return { asOf: asOf || null, assets, liabilities, equity, balanced: Math.abs(assets.total - liabilities.total - equity) < 1 };
   };
@@ -557,9 +559,14 @@
         byCat[c] = (byCat[c] || 0) + (+l.amount || 0);
       });
     });
+    /* F-01 — کارمزد بانک هزینه است؛ سود فروش اقساطی درآمد؛ کارمزد/جریمهٔ اقساط وام هزینه */
+    const bankFees = sum((dbLike.bankTx || []).filter(x => x.kind === 'fee' && inR(x.date)).map(x => +x.amount || 0));
+    const lp = C.loanPnl(dbLike, from, to);
+    if (bankFees) byCat['کارمزد بانک'] = (byCat['کارمزد بانک'] || 0) + bankFees;
+    if (lp.expense) byCat['کارمزد و جریمهٔ اقساط وام'] = (byCat['کارمزد و جریمهٔ اقساط وام'] || 0) + lp.expense;
     const expenses = sum(Object.values(byCat));
-    const net = gross + misc - expenses;
-    return { from, to, revenue, returnsAmt, cogs, gross, misc, byCat, expenses, net, margin: revenue > 0 ? Math.round(net / revenue * 100) : 0, count: sales.length };
+    const net = gross + misc + lp.income - expenses;
+    return { from, to, revenue, returnsAmt, cogs, gross, misc, bankFees, loanIncome: lp.income, loanExpense: lp.expense, byCat, expenses, net, margin: revenue > 0 ? Math.round(net / revenue * 100) : 0, count: sales.length };
   };
 
   /* ---------- دفتر روزنامه (B-04) — همهٔ رویدادها در یک جدول ---------- */
@@ -615,6 +622,13 @@
   };
   C.loanPaidTotal = l => sum((l.installments || []).filter(i => i.paid).map(i => (+i.amount || 0) + (+i.penaltyPaid || 0)));
   C.loanRemaining = l => Math.max(0, sum((l.installments || []).map(i => +i.amount || 0)) - sum((l.installments || []).filter(i => i.paid).map(i => +i.amount || 0)));
+  /* F-01 — ماندهٔ وام به تاریخ T: اقساط پرداخت‌شدهٔ بعد از T هنوز کسر نمی‌شوند */
+  C.loanRemainingAsOf = (l, asOf) => {
+    const t = asOf || '9999-12-31';
+    const due = sum((l.installments || []).map(i => +i.amount || 0));
+    const paid = sum((l.installments || []).filter(i => i.paid && (i.paidDate || '') <= t).map(i => +i.amount || 0));
+    return Math.max(0, due - paid);
+  };
   /* جریمهٔ دیرکرد: درصد روزانه × روزهای تأخیر × مبلغ قسط */
   C.penaltyOf = (inst, ratePerDay, today) => {
     if (!ratePerDay || inst.paid || !inst.dueDate) return 0;
@@ -626,6 +640,26 @@
     const open = (l.installments || []).filter(i => !i.paid);
     const overdue = open.filter(i => i.dueDate < t);
     return { paidCount: (l.installments || []).length - open.length, n: (l.installments || []).length, remaining: C.loanRemaining(l), overdue: overdue.length, nextDue: open.length ? open[0].dueDate : null, closed: !open.length };
+  };
+  /* F-01 — سهم کارمزد هر قسط (سود فروش اقساطی/وام): حالت پیشرفته سهم صریح دارد؛ حالت ساده: amount − اصل/n */
+  C.loanFeePart = (l, i) => {
+    if (l.mode === 'advanced') return Math.max(0, +i.fee || 0);
+    const n = Math.max(1, (l.installments || []).length);
+    return Math.max(0, (+i.amount || 0) - (+l.principal || 0) / n);
+  };
+  /* F-01 — درآمد/هزینهٔ اقساط به روش نقدی: بخش کارمزد + جریمهٔ اقساطِ پرداخت‌شده در بازه
+     type:'out' (فروش اقساطی/وام داده‌شده) → درآمد؛ type:'in' (تسهیلات گرفته‌شده) → هزینه */
+  C.loanPnl = (dbLike, from, to) => {
+    const inR = d => d && (!from || d >= from) && (!to || d <= to);
+    let income = 0, expense = 0;
+    (dbLike.loans || []).forEach(l => {
+      (l.installments || []).forEach(i => {
+        if (!i.paid || !inR(i.paidDate)) return;
+        const part = C.loanFeePart(l, i) + (+i.penaltyPaid || 0);
+        if (l.type === 'out') income += part; else expense += part;
+      });
+    });
+    return { income, expense };
   };
   /* علامت‌گذاری K قسطِ اول به‌عنوان پرداخت‌شده — برای ثبت «ماندهٔ وام از قبل».
      اقساط بعد از K باز می‌شوند (paid=false) تا وضعیت همیشه با K سازگار بماند. */

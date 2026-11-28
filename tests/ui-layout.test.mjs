@@ -124,5 +124,28 @@ test('E-06: «معین حساب‌های بانکی» در قسمت گزارش (
   }
   /* رندر تب و نمای کامل از یک محتوای مشترک استفاده می‌کنند */
   assert.ok(index.includes('+bankLedgerContentHtml();'), 'محتوای مشترک در هر دو زمینه');
-  assert.ok(index.includes("const APP_VER='1.9.1';"), 'نسخهٔ 1.9.1');
+  assert.ok(/const APP_VER='1\.\d+\.\d+';/.test(index), 'ثابت نسخه در شل');
+});
+
+test('F-01: اصلاح سود و زیان و ترازنامه', () => {
+  /* ترازنامه — طلب از طرف‌حساب‌ها در دارایی‌ها + ماندهٔ وام به تاریخ */
+  for (const marker of ['C.loanRemainingAsOf', 'C.loanFeePart', 'C.loanPnl',
+    "row('🤝 طلب از طرف‌حساب‌ها', A.receivables || 0, 'plus')",
+    "['طلب از طرف‌حساب‌ها', A.receivables || 0]",
+    'assets.receivables = receivables;',
+    'assets.total += loansGiven + receivables;',
+    "if (b < 0) partyDebt += -b; else receivables += b;"]) {
+    assert.ok(index.includes(marker), 'shell: ' + marker);
+  }
+  assert.ok((index.match(/C\.loanRemainingAsOf\(l, asOf\)/g) || []).length >= 2, 'وام گرفته و داده‌شده هر دو به تاریخ');
+  /* سود و زیان — کارمزد بانک + سود اقساط */
+  for (const marker of ["if (bankFees) byCat['کارمزد بانک'] = (byCat['کارمزد بانک'] || 0) + bankFees;",
+    "if (lp.expense) byCat['کارمزد و جریمهٔ اقساط وام'] = (byCat['کارمزد و جریمهٔ اقساط وام'] || 0) + lp.expense;",
+    'loanIncome: lp.income', 'loanExpense: lp.expense',
+    "const net = gross + misc + lp.income - expenses;",
+    "(pl.loanIncome ? '<tr><td>+ سود فروش اقساطی و جریمهٔ دریافتی</td><td class=\"nowrap plus\">'",
+    ".concat(pl.loanIncome ? [['سود فروش اقساطی و جریمه', pl.loanIncome]] : [])"]) {
+    assert.ok(index.includes(marker), 'shell: ' + marker);
+  }
+  assert.ok(index.includes("const APP_VER='1.10.0';"), 'نسخهٔ 1.10.0');
 });

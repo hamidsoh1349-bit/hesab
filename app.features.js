@@ -660,7 +660,7 @@
       + '<div class="panel">' + jdateInput('bs-date', asOf, 'وضعیت به تاریخ (مانده در این لحزه)') + '</div>'
       + '<div class="grid2"><div class="panel"><h3>دارایی‌ها</h3><div class="table-wrap"><table class="tbl"><tbody>'
       + row('💵 صندوق', A.cash, 'plus') + row('🏦 بانک‌ها (' + fmt(db.banks.length) + ' حساب)', A.banks, 'plus')
-      + row('📦 موجودی انبار (به قیمت خرید)', A.inventory, 'plus') + row('📝 چک‌های دریافتی در جریان', A.inCheques, 'plus')
+      + row('📦 موجودی انبار (به قیمت خرید)', A.inventory, 'plus') + row('📝 چک‌های دریافتی در جریان', A.inCheques, 'plus') + row('🤝 طلب از طرف‌حساب‌ها', A.receivables || 0, 'plus')
       + row('💳 اقساط باقی‌ماندهٔ فروش‌های اقساطی', A.loansGiven || 0, 'plus')
       + '<tr><td><b>جمع دارایی</b></td><td class="nowrap"><b>' + fmt(A.total) + '</b></td></tr>'
       + '</tbody></table></div></div>'
@@ -677,7 +677,7 @@
     const bs = C.balanceSheet(db, asOf);
     const A = bs.assets, L = bs.liabilities;
     const t = '<table class="ptbl"><thead><tr><th>دارایی‌ها</th><th class="num">مبلغ</th></tr></thead><tbody>'
-      + [['صندوق', A.cash], ['بانک‌ها', A.banks], ['موجودی انبار', A.inventory], ['چک‌های در جریان', A.inCheques], ['اقساط باقی‌مانده', A.loansGiven || 0]].map(x => '<tr><td>' + x[0] + '</td><td class="num">' + fmt(x[1]) + '</td></tr>').join('')
+      + [['صندوق', A.cash], ['بانک‌ها', A.banks], ['موجودی انبار', A.inventory], ['چک‌های در جریان', A.inCheques], ['طلب از طرف‌حساب‌ها', A.receivables || 0], ['اقساط باقی‌مانده', A.loansGiven || 0]].map(x => '<tr><td>' + x[0] + '</td><td class="num">' + fmt(x[1]) + '</td></tr>').join('')
       + '</tbody></table><table class="ptbl"><thead><tr><th>بدهی‌ها</th><th class="num">مبلغ</th></tr></thead><tbody>'
       + [['طرف حساب‌ها', L.partyDebt], ['چک‌های صادره', L.outCheques], ['وام‌ها', L.loans]].map(x => '<tr><td>' + x[0] + '</td><td class="num">' + fmt(x[1]) + '</td></tr>').join('')
       + '</tbody></table>';
@@ -705,6 +705,7 @@
       + '<tr><td>− بهای تمام‌شدهٔ کالای فروش‌رفته</td><td class="nowrap minus">' + fmt(pl.cogs) + '</td></tr>'
       + '<tr><td><b>= سود ناخالص</b></td><td class="nowrap"><b>' + fmt(pl.gross) + '</b></td></tr>'
       + '<tr><td>+ درآمدهای متفرقه</td><td class="nowrap plus">' + fmt(pl.misc) + '</td></tr>'
+      + (pl.loanIncome ? '<tr><td>+ سود فروش اقساطی و جریمهٔ دریافتی</td><td class="nowrap plus">' + fmt(pl.loanIncome) + '</td></tr>' : '')
       + '<tr><td>− جمع هزینه‌ها</td><td class="nowrap minus">' + fmt(pl.expenses) + '</td></tr>'
       + '<tr><td><b>= سود (زیان) خالص</b></td><td class="nowrap"><b class="' + (pl.net >= 0 ? 'plus' : 'minus') + '">' + fmt(pl.net) + '</b></td></tr>'
       + '</tbody></table></div></div>'
@@ -719,7 +720,9 @@
     const from = FS.plRange.from || C.addJalMonths(today(), -1), to = FS.plRange.to || today();
     const pl = C.profitLoss(db, from, to);
     const t = '<table class="ptbl"><tbody>'
-      + [['فروش', pl.revenue], ['برگشت از فروش', -pl.returnsAmt], ['بهای تمام‌شده', -pl.cogs], ['سود ناخالص', pl.gross], ['درآمدهای متفرقه', pl.misc], ['هزینه‌ها', -pl.expenses]]
+      + [['فروش', pl.revenue], ['برگشت از فروش', -pl.returnsAmt], ['بهای تمام‌شده', -pl.cogs], ['سود ناخالص', pl.gross], ['درآمدهای متفرقه', pl.misc]]
+        .concat(pl.loanIncome ? [['سود فروش اقساطی و جریمه', pl.loanIncome]] : [])
+        .concat([['هزینه‌ها', -pl.expenses]])
         .map(x => '<tr><td>' + x[0] + '</td><td class="num">' + fmt(x[1]) + '</td></tr>').join('')
       + '</tbody></table>';
     printSection('صورت سود و زیان', 'از ' + faDate(from) + ' تا ' + faDate(to), t, 'سود-و-زیان', '<div class="psum"><span>سود خالص دوره</span><b>' + fmt(pl.net) + ' ' + CUR() + ' (' + faDig(pl.margin) + '٪ فروش)</b></div>');

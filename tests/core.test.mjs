@@ -245,19 +245,24 @@ test('B-02: ترازنامه به تاریخ گذشته با اسناد بعد �
 });
 
 /* ---------- ۱۰. سود و زیان (B-03) ---------- */
-test('B-03: سود و زیان با جمع دستی برابر است (شامل برگشت و درآمد متفرقه)', () => {
+test('B-03: سود و زیان با جمع دستی برابر است (شامل برگشت، درآمد متفرقه و کارمزد بانک — F-01)', () => {
   const db = fixture();
   const pl = C.profitLoss(db, '2026-11-01', '2026-11-30');
-  /* فروش 66000+598000=664000 − برگشت 33000 − بهای (2×28000 + 1×520000 − 1×28000)=548000 − هزینه 2800000+300000 + درآمد 400000 */
+  /* فروش 66000+598000=664000 − برگشت 33000 − بهای (2×28000 + 1×520000 − 1×28000)=548000
+     − هزینه 2800000 + کارمزد بانک 25000 + درآمد 400000 + سود بانکی 120000 */
   assert.equal(pl.revenue, 664000);
   assert.equal(pl.returnsAmt, 33000);
   assert.equal(pl.cogs, 548000);
   assert.equal(pl.gross, 83000);
-  assert.equal(pl.expenses, 2800000);
+  assert.equal(pl.expenses, 2825000); /* 2800000 + 25000 کارمزد بانک (F-01) */
+  assert.equal(pl.bankFees, 25000);
+  assert.equal(pl.loanIncome, 0); /* اقساط پرداخت‌شدهٔ فیکسچر سهم کارمزد ندارد */
+  assert.equal(pl.loanExpense, 0);
   assert.equal(pl.misc, 520000); /* 400000 درآمد + 120000 سود بانکی */
-  assert.equal(pl.net, 83000 + 520000 - 2800000);
+  assert.equal(pl.net, 83000 + 520000 - 2825000);
   assert.equal(pl.byCat['اجاره'], 2500000);
   assert.equal(pl.byCat['حمل و نقل'], 180000); /* سند چندردیفی به تفکیک خط */
+  assert.equal(pl.byCat['کارمزد بانک'], 25000);
 });
 test('B-03: سند چندردیفی جمع ردیف‌ها = مبلغ سند', () => {
   const db = fixture();
@@ -688,4 +693,50 @@ test('E-01: ماندهٔ وام از قبل در ترازنامه درست می�
   C.loanApplyEdits(l, { n: 24, installments: l.installments.map(i => ({ dueDate: i.dueDate, amount: i.amount, paid: l.installments.indexOf(i) < 15 })) });
   const bs2 = C.balanceSheet(dbx, '9999-12-31');
   assert.ok(bs2.liabilities.loans < bs.liabilities.loans);
+});
+
+/* ---------- F-01 — اصلاح ترازنامه و سود و زیان ---------- */
+test('F-01: ترازنامه — طلب طرف‌حساب دارایی است و سرمایه = سرمایه اولیه + سود دوره', () => {
+  const db = {
+    settings: { openingCash: 10000000 },
+    products: [],
+    sales: [{ id: 's1', no: 1, date: '2026-11-01', items: [{ pid: 'p1', qty: 1, price: 6000000, cost: 4000000 }], total: 6000000, customer: 'مشتری الف', type: 'credit' }],
+    purchases: [{ id: 'pu1', no: 1, date: '2026-11-01', items: [{ pid: 'p1', qty: 1, price: 4000000, cost: 4000000 }], total: 4000000, pay: 'cash' }],
+    expenses: [{ id: 'e1', date: '2026-11-02', cat: 'اجاره', amount: 1000000, pay: 'cash' }],
+    returns: [], payments: [], cheques: [], bankTx: [], banks: [], miscIncome: [], loans: [],
+    openings: {}, stockOpenings: {}, stockAdjust: []
+  };
+  const bs = C.balanceSheet(db, null);
+  assert.equal(bs.assets.cash, 5000000);            /* 10m − خرید نقدی 4m − هزینه 1m */
+  assert.equal(bs.assets.receivables, 6000000);     /* طلب از «مشتری الف» — قبلاً اصلاً حساب نمی‌شد */
+  assert.equal(bs.liabilities.total, 0);
+  assert.equal(bs.equity, 11000000);
+  const pl = C.profitLoss(db, '2026-11-01', '2026-11-30');
+  assert.equal(pl.net, 1000000);                    /* فروش 6m − بهای 4m − هزینه 1m */
+  assert.equal(bs.equity, db.settings.openingCash + pl.net); /* هویت حسابداری */
+});
+
+test('F-01: ماندهٔ وام به تاریخ ترازنامه — اقساط بعد از آن تاریخ کسر نمی‌شوند', () => {
+  const db = fixture();
+  /* l1: هیچ قسطی پرداخت نشده → همیشه 4m */
+  assert.equal(C.loanRemainingAsOf(db.loans[0], '2026-11-15'), 4000000);
+  /* l2: قسط اول 2m در 2026-11-11 پرداخت شده */
+  assert.equal(C.loanRemainingAsOf(db.loans[1], '2026-11-05'), 6000000); /* قبل از پرداخت */
+  assert.equal(C.loanRemainingAsOf(db.loans[1], null), 4000000);         /* وضع فعلی */
+  const bsPast = C.balanceSheet(db, '2026-11-15'); /* بعد از شروع l2 و پرداخت قسط اولش */
+  assert.equal(bsPast.liabilities.loans, 4000000);
+  assert.equal(bsPast.assets.loansGiven, 4000000);
+  const bsBefore = C.balanceSheet(db, '2026-11-05'); /* l2 هنوز شروع نشده → در دارایی نیست */
+  assert.equal(bsBefore.assets.loansGiven, 0);
+});
+
+test('F-01: سود فروش اقساطی — بخش کارمزد + جریمهٔ قسط پرداخت‌شده', () => {
+  const l = { type: 'out', mode: 'advanced', principal: 2000000, installments: [
+    { no: 1, amount: 1100000, principal: 1000000, fee: 100000, paid: true, paidDate: '2026-11-10', penaltyPaid: 50000 },
+    { no: 2, amount: 1100000, principal: 1000000, fee: 100000, paid: false }
+  ] };
+  assert.equal(C.loanFeePart(l, l.installments[0]), 100000);
+  const pl = C.profitLoss({ loans: [l], bankTx: [], sales: [], purchases: [], expenses: [], returns: [], miscIncome: [] }, '2026-11-01', '2026-11-30');
+  assert.equal(pl.loanIncome, 150000); /* کارمزد 100k + جریمه 50k — اصل قسط درآمد نیست */
+  assert.equal(pl.byCat['کارمزد و جریمهٔ اقساط وام'], undefined); /* وام داده‌شده هزینه ندارد */
 });
