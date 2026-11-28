@@ -1,0 +1,50 @@
+/* ============================================================
+   تست گارد چیدمان (L-01) — جلوگیری از بازگشت باگ سرریز افقی
+   ریشهٔ باگ ۱.۵.۰: ردیف دکمه‌های کارت وام با کلاس .nowrap در گوشی
+   از عرض صفحه بیرون می‌زد و کل صفحه به‌صورت افقی بریده می‌شد.
+   این تست در سطح سورس (و نسخهٔ inline) تضمین می‌کند:
+   ۱) هدر کارت وام از .card-actions (flex-wrap) استفاده می‌کند
+   ۲) تعریف CSS کلاس card-actions با flex-wrap:wrap و min-width:0 موجود است
+   ۳) دکمهٔ ویرایش وام + اکشن آن + جدول ویرایش اقساط حذف نشده‌اند
+   ۴) نسخهٔ inline داخل index.html با سورس هم‌گاه است (build_inline فراموش نشود)
+   اجرا: node --test tests/
+   ============================================================ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const feats = readFileSync(path.join(root, 'app.features.js'), 'utf8');
+const css = readFileSync(path.join(root, 'app.features.css'), 'utf8');
+const index = readFileSync(path.join(root, 'index.html'), 'utf8');
+
+test('L-01: ردیف دکمه‌های کارت وام با card-actions می‌شکند (نه nowrap)', () => {
+  const from = feats.indexOf('function loanCard');
+  const to = feats.indexOf('function loanModal');
+  assert.ok(from > -1 && to > from, 'بخش loanCard پیدا شد');
+  const loanCardSrc = feats.slice(from, to);
+  assert.ok(loanCardSrc.includes('class="card-actions"'), 'کلاس card-actions روی ردیف دکمه‌ها');
+  assert.ok(!/class="nowrap"><button/.test(loanCardSrc), 'هیچ ردیف دکمهٔ nowrap در کارت وام نمانده');
+  assert.ok(loanCardSrc.includes('min-width:0'), 'عنوان کارت min-width:0 دارد تا متن بلند بشکند');
+});
+
+test('L-01: تعریف CSS کلاس card-actions با flex-wrap و min-width:0', () => {
+  const m = css.match(/\.card-actions\{[^}]*\}/);
+  assert.ok(m, 'کلاس card-actions در app.features.css تعریف شده');
+  assert.match(m[0], /flex-wrap:wrap/);
+  assert.match(m[0], /min-width:0/);
+});
+
+test('L-01: دکمهٔ ویرایش وام، اکشن آن و جدول ویرایش اقساط موجودند', () => {
+  assert.ok(feats.includes('data-act="x-loan-edit"'), 'دکمهٔ ویرایش در کارت وام');
+  assert.ok(feats.includes("'x-loan-edit': () => loanModal(t.dataset.id)"), 'اتصال اکشن ویرایش');
+  assert.ok(feats.includes('function loanInstEditor'), 'جدول ویرایش اقساط داخل مودال');
+});
+
+test('L-01: نسخهٔ inline داخل index.html با سورس هم‌گاه است', () => {
+  assert.ok(index.includes('card-actions'), 'CSS کلاس card-actions در inline هست');
+  assert.ok(index.includes('x-loan-edit'), 'کد inline features به‌روز است — build_inline را اجرا کنید');
+  assert.ok(!index.includes('<script src="app.features.js"></script>'), 'تگ src باقی نمانده');
+});

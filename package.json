@@ -1,6 +1,6 @@
 {
   "name": "hesabdar",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "private": true,
   "description": "حسابدار فروشگاه — اپ حسابداری آفلاین (PWA + اندروید)",
   "scripts": {

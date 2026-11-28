@@ -772,8 +772,8 @@
     const pct = s.n ? Math.round(s.paidCount / s.n * 100) : 0;
     const party = l.party || (l.type === 'in' ? 'وام‌دهنده' : 'مشتری اقساطی');
     const rate = db.settings.penaltyRate || 0;
-    return '<div class="panel"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><h3 style="margin:0">' + (l.type === 'in' ? '📥 وام از ' : '📤 اقساط به ') + esc(party) + '</h3>'
-      + '<div class="nowrap"><button class="btn sm" data-act="x-loan-pay" data-id="' + l.id + '">💵 پرداخت قسط</button>'
+    return '<div class="panel"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center"><h3 style="margin:0;min-width:0;word-break:break-word">' + (l.type === 'in' ? '📥 وام از ' : '📤 اقساط به ') + esc(party) + '</h3>'
+      + '<div class="card-actions"><button class="btn sm" data-act="x-loan-pay" data-id="' + l.id + '">💵 پرداخت قسط</button>'
       + '<button class="btn sm" data-act="x-loan-edit" data-id="' + l.id + '">✏️ ویرایش</button>'
       + '<button class="btn sm" data-act="x-loan-settle-all" data-id="' + l.id + '">✅ تسویهٔ کامل</button>'
       + '<button class="btn sm" data-act="x-loan-print" data-id="' + l.id + '">🖨 جدول اقساط</button>'

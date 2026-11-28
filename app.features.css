@@ -86,3 +86,6 @@ body.theme-light .minus{color:#b91c1c}
 body.theme-light .profit{color:#0a7a45}
 /* چاپ همیشه زمینهٔ روشن */
 @media print{body.theme-light{background:#fff!important}}
+
+/* ردیف دکمه‌های کارت‌ها (مثل وام و اقساط): در گوشی به‌جای بیرون‌زدن از عرض صفحه، دکمه‌ها می‌شکنند */
+.card-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;min-width:0}
