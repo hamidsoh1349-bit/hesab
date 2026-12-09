@@ -569,6 +569,80 @@
     return { from, to, revenue, returnsAmt, cogs, gross, misc, bankFees, loanIncome: lp.income, loanExpense: lp.expense, byCat, expenses, net, margin: revenue > 0 ? Math.round(net / revenue * 100) : 0, count: sales.length };
   };
 
+  /* ---------- قفل فعال‌سازی (K-01) — کد دستگاه و کد فعال‌سازی ---------- */
+  /* الفبای خوانا: بدون 0/1/I/O/S برای جلوگیری از اشتباه تلفظ و خواندن */
+  const HD_A = '23456789ABCDEFGHJKMNPQRTUVWXYZ';
+  /* secret و گذرواژهٔ مالک به‌صورت کد نویسه‌ها (جلوگیری از جست‌وجوی متن ساده) */
+  C._k01s = [75, 48, 49, 45, 72, 101, 115, 97, 98, 68, 97, 114, 35, 102, 114, 111, 115, 104, 103, 97, 104, 49, 52, 48, 53].map(c => String.fromCharCode(c)).join('');
+  C._k01m = [50, 53, 56, 48].map(c => String.fromCharCode(c)).join('');
+  C.hdFnv = s => {
+    let h = 0x811c9dc5;
+    s = String(s == null ? '' : s);
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  };
+  C.hdEnc8 = n => {
+    let o = '';
+    n = n >>> 0;
+    for (let i = 0; i < 8; i++) { o = HD_A[n % HD_A.length] + o; n = Math.floor(n / HD_A.length); }
+    return o;
+  };
+  C.hdNorm = s => toEn(String(s == null ? '' : s)).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  /* کد دستگاه این گوشی — پایدار در localStorage (خارج از db)؛ شکل XXXX-XXXX-XXXX */
+  C.hdDeviceCode = ls => {
+    const S = ls || (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!S) return 'TEST-TEST-TEST';
+    let id = null;
+    try { id = S.getItem('hd_dev'); } catch (e) {}
+    if (!id || !C.hdNorm(id)) {
+      let buf = '';
+      try {
+        const u = new Uint8Array(12);
+        (typeof crypto !== 'undefined' ? crypto : (typeof msCrypto !== 'undefined' ? msCrypto : null)).getRandomValues(u);
+        buf = Array.from(u).map(b => HD_A[b % HD_A.length]).join('');
+      } catch (e) { buf = Array.from({ length: 12 }, () => HD_A[Math.floor(Math.random() * HD_A.length)]).join(''); }
+      id = buf.slice(0, 4) + '-' + buf.slice(4, 8) + '-' + buf.slice(8, 12);
+      try { S.setItem('hd_dev', id); } catch (e) {}
+    }
+    return id;
+  };
+  /* کد فعال‌سازی یک کد دستگاه — ۱۶ نویسه XXXX-XXXX-XXXX-XXXX از دو دور FNV */
+  C.hdActivationFor = dev => {
+    const d = C.hdNorm(dev);
+    const h1 = C.hdFnv(d + '|' + C._k01s);
+    const h2 = C.hdFnv(C._k01s + '|' + d + String(h1));
+    const raw = C.hdEnc8(h1) + C.hdEnc8(h2);
+    return raw.slice(0, 4) + '-' + raw.slice(4, 8) + '-' + raw.slice(8, 12) + '-' + raw.slice(12, 16);
+  };
+  C.hdCheckActivation = (input, dev) => {
+    const v = C.hdNorm(input);
+    return v.length >= 16 && v === C.hdNorm(C.hdActivationFor(dev));
+  };
+  /* وضعیت فعال‌سازی — جدا از db تا بکاپ/بازیابی بین گوشی‌ها فعال‌سازی را با خود نبرد */
+  C.hdIsActive = ls => {
+    const S = ls || (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!S) return false;
+    let a = null;
+    try { a = JSON.parse(S.getItem('hd_act') || 'null'); } catch (e) { a = null; }
+    return !!(a && a.ok && a.dev && C.hdNorm(a.dev) === C.hdNorm(C.hdDeviceCode(ls)));
+  };
+  C.hdActivate = (code, ls) => {
+    const S = ls || (typeof localStorage !== 'undefined' ? localStorage : null);
+    const dev = C.hdDeviceCode(ls);
+    if (!S || !C.hdCheckActivation(code, dev)) return false;
+    try { S.setItem('hd_act', JSON.stringify({ dev, ok: true, code: C.hdNorm(code), at: new Date().toISOString() })); } catch (e) { return false; }
+    return true;
+  };
+  /* فعال‌سازی خودِ مالک (بدون کد) — فقط با گذرواژهٔ مالک از مسیر UI */
+  C.hdOwnerUnlock = input => C.hdNorm(input) === C._k01m;
+  C.hdOwnerActivate = ls => {
+    const S = ls || (typeof localStorage !== 'undefined' ? localStorage : null);
+    if (!S) return false;
+    const dev = C.hdDeviceCode(ls);
+    try { S.setItem('hd_act', JSON.stringify({ dev, ok: true, code: C.hdActivationFor(dev), owner: true, at: new Date().toISOString() })); } catch (e) { return false; }
+    return true;
+  };
+
   /* ---------- دفتر روزنامه (B-04) — همهٔ رویدادها در یک جدول ---------- */
   C.journalRows = (dbLike, f) => {
     const flt = f || {};

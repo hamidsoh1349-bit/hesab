@@ -147,5 +147,15 @@ test('F-01: اصلاح سود و زیان و ترازنامه', () => {
     ".concat(pl.loanIncome ? [['سود فروش اقساطی و جریمه', pl.loanIncome]] : [])"]) {
     assert.ok(index.includes(marker), 'shell: ' + marker);
   }
-  assert.ok(index.includes("const APP_VER='1.10.0';"), 'نسخهٔ 1.10.0');
+  assert.ok(/const APP_VER='1\.\d+\.\d+';/.test(index), 'ثابت نسخه در شل');
+});
+
+test('K-01: قفل فعال‌سازی — صفحهٔ قفل، دروازهٔ boot و کلیدساز مالک', () => {
+  for (const marker of ['C.hdDeviceCode', 'C.hdActivationFor', 'C.hdCheckActivation',
+    'C.hdIsActive', 'C.hdActivate', 'C.hdOwnerUnlock', 'C.hdOwnerActivate',
+    "if (!hdGate()) return;", "d.id = 'hd-lock';", 'id="hl-code"', "hl-own-go",
+    'hdKeygenShow', 'window.hdOpenKeygen', "'x-hd-keygen'", '🔑 فعال‌سازی دستگاه‌ها (K-01)',
+    "const APP_VER='1.11.0';"]) {
+    assert.ok(index.includes(marker), 'shell: ' + marker);
+  }
 });

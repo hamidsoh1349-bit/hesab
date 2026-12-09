@@ -740,3 +740,56 @@ test('F-01: سود فروش اقساطی — بخش کارمزد + جریمهٔ 
   assert.equal(pl.loanIncome, 150000); /* کارمزد 100k + جریمه 50k — اصل قسط درآمد نیست */
   assert.equal(pl.byCat['کارمزد و جریمهٔ اقساط وام'], undefined); /* وام داده‌شده هزینه ندارد */
 });
+
+/* ---------- K-01 — قفل فعال‌سازی ---------- */
+function hdMock() {
+  return { s: {}, getItem(k) { return this.s[k] || null; }, setItem(k, v) { this.s[k] = String(v); } };
+}
+test('K-01: کد دستگاه پایدار و با قالب درست ساخته می‌شود', () => {
+  const mock = hdMock();
+  const dev = C.hdDeviceCode(mock);
+  assert.match(dev, /^[23456789ABCDEFGHJKMNPQRTUVWXYZ]{4}-[23456789ABCDEFGHJKMNPQRTUVWXYZ]{4}-[23456789ABCDEFGHJKMNPQRTUVWXYZ]{4}$/);
+  assert.equal(C.hdDeviceCode(mock), dev); /* بعد از ذخیره پایدار است */
+  mock.setItem('hd_dev', 'ABCD-EFGH-JKMN');
+  assert.equal(C.hdDeviceCode(mock), 'ABCD-EFGH-JKMN'); /* مقدار ذخیره‌شده برگردانده می‌شود */
+});
+
+test('K-01: کد فعال‌سازی — درست/غلط، نرمال‌سازی و بررسی وضعیت', () => {
+  const mock = hdMock();
+  const dev = 'ABCD-EFGH-JKMN';
+  mock.setItem('hd_dev', dev);
+  const code = C.hdActivationFor(dev);
+  assert.match(code.replace(/-/g, ''), /^[23456789ABCDEFGHJKMNPQRTUVWXYZ]{16}$/);
+  assert.match(code, /^[23456789ABCDEFGHJKMNPQRTUVWXYZ]{4}-[23456789ABCDEFGHJKMNPQRTUVWXYZ]{4}-[23456789ABCDEFGHJKMNPQRTUVWXYZ]{4}-[23456789ABCDEFGHJKMNPQRTUVWXYZ]{4}$/);
+  assert.ok(C.hdCheckActivation(code, dev));
+  assert.ok(C.hdCheckActivation(code.toLowerCase(), dev));                     /* حروف کوچک */
+  assert.ok(C.hdCheckActivation(code.replace(/-/g, ' '), dev));                /* بدون خط تیره */
+  assert.equal(C.hdCheckActivation('2222-2222-2222-2222', dev), false);        /* کد غلط */
+  assert.equal(C.hdCheckActivation(code, 'ZZZZ-ZZZZ-ZZZZ'), false);            /* دستگاه دیگر */
+  /* برای همان دستگاه دو بار یکسان (قطعی) */
+  assert.equal(C.hdActivationFor(dev), C.hdActivationFor(dev));
+  assert.notEqual(C.hdActivationFor(dev), C.hdActivationFor('WXYZ-WXYZ-WXYZ')); /* دستگاه دیگر کد دیگر */
+});
+
+test('K-01: فعال‌سازی جدا از db است — بکاپ بین گوشی‌ها منتقل نمی‌شود', () => {
+  const phone1 = hdMock();
+  phone1.setItem('hd_dev', 'ABCD-EFGH-JKMN');
+  const code = C.hdActivationFor('ABCD-EFGH-JKMN');
+  assert.ok(C.hdActivate(code, phone1));
+  assert.ok(C.hdIsActive(phone1));
+  /* «بکاپ» کد فعال‌سازی را به گوشی دیگری ببرند — گوشی دوم کد دستگاه خودش را دارد */
+  const phone2 = hdMock();
+  phone2.setItem('hd_dev', 'WXYZ-WXYZ-WXYZ');
+  phone2.setItem('hd_act', phone1.getItem('hd_act')); /* همان رکورد کپی شد */
+  assert.equal(C.hdIsActive(phone2), false); /* چون کد دستگاهش فرق دارد → قفل */
+  /* گوشی دوم فقط با کد مخصوص خودش باز می‌شود */
+  assert.ok(C.hdActivate(C.hdActivationFor('WXYZ-WXYZ-WXYZ'), phone2));
+  assert.ok(C.hdIsActive(phone2));
+  /* فعال‌سازی مالک */
+  const owner = hdMock();
+  assert.ok(C.hdOwnerUnlock('2580'));
+  assert.equal(C.hdOwnerUnlock('2581'), false);
+  assert.ok(C.hdOwnerUnlock('۲۵۸۰')); /* ارقام فارسی هم پذیرفته می‌شود */
+  assert.ok(C.hdOwnerActivate(owner));
+  assert.ok(C.hdIsActive(owner));
+});

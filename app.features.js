@@ -528,8 +528,97 @@
     }
   }
 
+  /* ---------- K-01 — دروازهٔ قفل فعال‌سازی ---------- */
+  function hdGate() {
+    try { if (C.hdIsActive()) return true; } catch (e) {}
+    hdRenderLock();
+    return false;
+  }
+  window.hdCopyText = t => {
+    try { navigator.clipboard.writeText(t); return; } catch (e) {}
+    try { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } catch (e) {}
+  };
+  function hdRenderLock() {
+    const d = document.createElement('div');
+    d.id = 'hd-lock';
+    const dev = C.hdDeviceCode();
+    d.innerHTML = '<div class="hl-card">'
+      + '<div class="hl-ic">🔐</div><h2>حسابدار فروشگاه</h2>'
+      + '<p class="muted">برنامهٔ این گوشی هنوز فعال نشده است. کد دستگاه را برای فروشگاه بفرستید و کد فعال‌سازی را اینجا وارد کنید.</p>'
+      + '<div class="hl-dev"><span>کد دستگاه:</span><b>' + dev + '</b><button class="btn" id="hl-copy">کپی</button></div>'
+      + '<input type="text" id="hl-code" placeholder="کد فعال‌سازی — مثلاً XXXX-XXXX-XXXX-XXXX" autocomplete="off">'
+      + '<button class="btn primary" id="hl-go">✅ فعال‌سازی</button>'
+      + '<div class="hl-owner"><a href="#" id="hl-own">🔑 این گوشی مالِ فروشگاه است (ورود مالک)</a></div>'
+      + '<div id="hl-ownbox" style="display:none"><input type="password" id="hl-pass" placeholder="گذرواژهٔ مالک" autocomplete="off"><button class="btn" id="hl-own-go">ورود مالک</button></div>'
+      + '<div id="hl-keygen" style="display:none"></div>'
+      + '<p class="muted small">کد فعال‌سازی فقط از طرف فروشگاه صادر می‌شود و برای هر گوشی جداگانه لازم است — این‌طوری برنامه بدون اطلاع شما به کسی واگذار نمی‌شود.</p>'
+      + '</div>';
+    document.body.appendChild(d);
+    document.body.classList.add('hd-locked');
+    const cb = d.querySelector('#hl-copy');
+    cb.onclick = () => { window.hdCopyText(dev); cb.textContent = 'کپی شد ✓'; setTimeout(() => { cb.textContent = 'کپی'; }, 1500); };
+    d.querySelector('#hl-go').onclick = () => {
+      const v = d.querySelector('#hl-code').value;
+      if (!v.trim()) return toast('اول کد فعال‌سازی را وارد کنید', 'err');
+      if (C.hdActivate(v)) { toast('برنامه فعال شد ✅ — خوش آمدید'); setTimeout(() => location.reload(), 600); }
+      else toast('کد فعال‌سازی نادرست است — کد دستگاه را برای فروشگاه بفرستید', 'err');
+    };
+    d.querySelector('#hl-own').onclick = e => { e.preventDefault(); d.querySelector('#hl-ownbox').style.display = 'block'; d.querySelector('#hl-pass').focus(); };
+    d.querySelector('#hl-own-go').onclick = () => {
+      if (!C.hdOwnerUnlock(d.querySelector('#hl-pass').value)) return toast('گذرواژهٔ مالک درست نیست', 'err');
+      if (!C.hdIsActive()) {
+        C.hdOwnerActivate();
+        toast('این گوشی به‌عنوان مالک فعال شد ✅');
+      }
+      hdKeygenShow(d);
+    };
+  }
+  function hdKeygenShow(d) {
+    const kg = d.querySelector('#hl-keygen');
+    kg.style.display = 'block';
+    kg.innerHTML = '<h3>🔑 کلیدساز کد فعال‌سازی</h3>'
+      + '<p class="muted small">کد دستگاهی که مشتری در صفحهٔ قفلِ گوشیِ خود می‌بیند را وارد کنید؛ کد فعال‌سازی همان گوشی اینجا ساخته می‌شود. هر گوشی فقط با کدِ مخصوصِ خودش باز می‌شود.</p>'
+      + '<input type="text" id="hl-kdev" placeholder="کد دستگاه مشتری — مثلاً ABCD-EFGH-KLMN" autocomplete="off">'
+      + '<button class="btn primary" id="hl-kgo">ساخت کد فعال‌سازی</button>'
+      + '<div id="hl-kout" style="display:none"><p class="muted small">کد فعال‌سازی برای این دستگاه:</p><div class="hl-dev"><b id="hl-kcode"></b><button class="btn" id="hl-kcopy">کپی</button></div></div>'
+      + '<p class="muted small">کد فعال‌سازی همین گوشی (برای یادداشت): <b>' + C.hdActivationFor(C.hdDeviceCode()) + '</b></p>'
+      + '<button class="btn" id="hl-cont">✅ ادامه (بارگذاری دوباره)</button>';
+    kg.querySelector('#hl-kgo').onclick = () => {
+      const dv = C.hdNorm(kg.querySelector('#hl-kdev').value);
+      if (dv.length < 12) return toast('کد دستگاه را کامل وارد کنید (۱۲ نویسه)', 'err');
+      kg.querySelector('#hl-kout').style.display = 'block';
+      kg.querySelector('#hl-kcode').textContent = C.hdActivationFor(dv);
+    };
+    kg.querySelector('#hl-kcopy').onclick = () => window.hdCopyText(kg.querySelector('#hl-kcode').textContent);
+    kg.querySelector('#hl-cont').onclick = () => location.reload();
+  }
+  /* کلیدساز از «تنظیمات» هم در دسترس است (پس از فعال‌سازی) */
+  window.hdOpenKeygen = () => {
+    openModal('<h3 class="mtitle">🔑 کلیدساز کد فعال‌سازی</h3><p class="muted small">برای امنیت، اول گذرواژهٔ مالک را وارد کنید.</p>'
+      + '<input type="password" id="hd-own-pass" placeholder="گذرواژهٔ مالک" autocomplete="off">'
+      + '<div class="factions"><button type="button" class="btn" data-act="close-modal">انصراف</button><button class="btn primary" id="hd-own-go">ورود</button></div>');
+    $('#hd-own-go').onclick = () => {
+      if (!C.hdOwnerUnlock($('#hd-own-pass').value)) return toast('گذرواژهٔ مالک درست نیست', 'err');
+      openModal('<h3 class="mtitle">🔑 کلیدساز کد فعال‌سازی</h3>'
+        + '<p class="muted small">کد دستگاه مشتری را وارد کنید (از صفحهٔ قفل گوشی او). هر گوشی فقط با کدِ مخصوصِ خودش فعال می‌شود.</p>'
+        + '<input type="text" id="hd-kdev" placeholder="کد دستگاه مشتری — مثل ABCD-EFGH-KLMN" autocomplete="off">'
+        + '<button class="btn primary" id="hd-kgo">ساخت کد فعال‌سازی</button>'
+        + '<div id="hd-kout" style="display:none;margin-top:12px"><div class="psum"><span>کد فعال‌سازی <b id="hd-kdev-show"></b></span><b id="hd-kcode"></b></div>'
+        + '<button class="btn" id="hd-kcopy">📋 کپی کد فعال‌سازی</button></div>');
+      $('#hd-kgo').onclick = () => {
+        const dv = C.hdNorm($('#hd-kdev').value);
+        if (dv.length < 12) return toast('کد دستگاه را کامل وارد کنید (۱۲ نویسه)', 'err');
+        $('#hd-kout').style.display = 'block';
+        $('#hd-kdev-show').textContent = dv;
+        $('#hd-kcode').textContent = C.hdActivationFor(dv);
+      };
+      $('#hd-kcopy').onclick = () => { window.hdCopyText($('#hd-kcode').textContent); toast('کپی شد ✅'); };
+    };
+  };
+
   /* ---------- init بخش ۱ (بعد از تعریف‌ها فراخوانی می‌شود) ---------- */
   window.addEventListener('DOMContentLoaded', () => {
+    if (!hdGate()) return;     /* K-01 — اگر فعال نیست، فقط صفحهٔ قفل نشان داده می‌شود */
     window.migrate();          /* مهاجرت v4 روی دیتای فعلی */
     ensureTrash();
     armIdleLock();
@@ -2049,7 +2138,10 @@
       + '<div class="panel"><h3>🗑 سطل زباله</h3><button class="btn" data-act="x-open-trash">مشاهده و بازگردانی سندهای حذف‌شده</button></div>'
       + '<div class="panel"><h3>📖 راهنما</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="x-open-help">راهنما و پرسش‌های متداول</button><button class="btn" data-act="x-intro-replay">🎬 دموی راهنمای برنامه</button></div></div>'
       + '<div class="panel"><h3>🧩 چیدمان منو (E-02)</h3><p class="muted small" style="margin-top:0">آیتم‌های منوی کنار را می‌توانید پنهان کنید؛ از منوی کشویی همیشه در دسترس‌اند.</p>'
-      + navPrefsHtml() + '</div>');
+      + navPrefsHtml() + '</div>'
+      + '<div class="panel"><h3>🔑 فعال‌سازی دستگاه‌ها (K-01)</h3>'
+      + '<p class="muted small" style="margin-top:0">هر گوشی برای اجرای برنامه به یک «کد فعال‌سازی» جداگانه نیاز دارد که فقط با کلیدسازِ شما ساخته می‌شود — کد دستگاه مشتری را بگیرید، کد فعال‌سازی را بسازید و بفرستید. فعال‌سازی با بکاپ/بازیابی هم به گوشی دیگر منتقل نمی‌شود.</p>'
+      + '<button class="btn" data-act="x-hd-keygen">🔑 کلیدساز کد فعال‌سازی</button></div>');
     /* فرم پروفایل */
     $('#frm-profile').addEventListener('submit', e => {
       e.preventDefault();
@@ -2594,6 +2686,7 @@
       /* راهنما */
       'x-open-help': () => showView('help'),
       'x-intro-replay': () => showIntroDemo(() => {}),
+      'x-hd-keygen': () => { if (window.hdOpenKeygen) window.hdOpenKeygen(); },
       'x-rerender': () => renderAll(),
       'x-logo-del': () => { db.settings.profile = db.settings.profile || {}; db.settings.profile.logo = ''; save(); renderSettings(); toast('لوگو حذف شد'); },
       'x-nav-reset': () => { db.settings.navHidden = []; save(); applyNavPrefs(); renderSettings(); toast('چیدمان به حالت پیش‌فرض برگشت'); }
